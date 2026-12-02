@@ -69,8 +69,8 @@ export function Header() {
     // action, so nothing competes with the task in front of the visitor.
     const minimal = pathname === '/contact-sales'
     // On the landing page the hero orb sits under the right side of the bar
-    // until the visitor scrolls. Indigo would vanish on it, so the actions
-    // turn solid white and ink there: no borders, no translucency.
+    // until the visitor scrolls, so Sign in turns solid white there to stay
+    // legible. Contact sales stays solid indigo everywhere.
     const onOrb = pathname === '/' && !scrolled
 
     useEffect(() => {
@@ -152,9 +152,7 @@ export function Header() {
                         {isAuthenticated ? (
                             <Link
                                 href="/dashboard"
-                                className={`${minimal ? 'inline-flex' : 'hidden md:inline-flex'} items-center rounded-md px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 ${
-                                    onOrb ? 'bg-ink hover:bg-ink/85' : 'bg-brand hover:bg-brand-hover'
-                                }`}
+                                className={`${minimal ? 'inline-flex' : 'hidden md:inline-flex'} items-center rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand-hover`}
                             >
                                 Dashboard
                             </Link>
@@ -169,9 +167,7 @@ export function Header() {
                                 {!minimal && (
                                     <Link
                                         href="/contact-sales"
-                                        className={`hidden items-center rounded-md px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 md:inline-flex ${
-                                            onOrb ? 'bg-ink hover:bg-ink/85' : 'bg-brand hover:bg-brand-hover'
-                                        }`}
+                                        className="hidden items-center rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand-hover md:inline-flex"
                                     >
                                         Contact sales
                                     </Link>

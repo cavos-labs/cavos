@@ -27,7 +27,7 @@ export function AuthShell({ children, footer }: { children: React.ReactNode; foo
                 <div className="mx-auto h-full max-w-[1280px] border-x border-line" />
             </div>
 
-            <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12 md:py-16 lg:pl-[22vw]">
+            <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12 md:py-16">
                 <div className="w-full max-w-[460px] overflow-hidden rounded-xl border border-line bg-white shadow-[0_24px_48px_-20px_rgba(10,10,15,0.28),0_2px_6px_-2px_rgba(10,10,15,0.08)]">
                     <div className="px-6 py-8 sm:px-10 sm:py-10">{children}</div>
                     {footer && (
