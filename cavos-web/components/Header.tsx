@@ -69,7 +69,8 @@ export function Header() {
     // action, so nothing competes with the task in front of the visitor.
     const minimal = pathname === '/contact-sales'
     // On the landing page the hero orb sits under the right side of the bar
-    // until the visitor scrolls, so the actions invert to stay legible on it.
+    // until the visitor scrolls. Indigo would vanish on it, so the actions
+    // turn solid white and ink there: no borders, no translucency.
     const onOrb = pathname === '/' && !scrolled
 
     useEffect(() => {
@@ -151,8 +152,8 @@ export function Header() {
                         {isAuthenticated ? (
                             <Link
                                 href="/dashboard"
-                                className={`${minimal ? 'inline-flex' : 'hidden md:inline-flex'} items-center rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white transition-[background-color,box-shadow] duration-150 hover:bg-brand-hover ${
-                                    onOrb ? 'ring-1 ring-white/70' : ''
+                                className={`${minimal ? 'inline-flex' : 'hidden md:inline-flex'} items-center rounded-md px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 ${
+                                    onOrb ? 'bg-ink hover:bg-ink/85' : 'bg-brand hover:bg-brand-hover'
                                 }`}
                             >
                                 Dashboard
@@ -161,15 +162,15 @@ export function Header() {
                             <>
                                 <Link
                                     href="/login"
-                                    className={`${minimal ? 'inline-flex' : 'hidden md:inline-flex'} items-center rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 ${onOrb ? 'bg-white/85 text-ink backdrop-blur-sm hover:bg-white' : 'text-ink/65 hover:text-ink'}`}
+                                    className={`${minimal ? 'inline-flex' : 'hidden md:inline-flex'} items-center rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 ${onOrb ? 'bg-white text-ink hover:bg-white/90' : 'text-ink/65 hover:text-ink'}`}
                                 >
                                     Sign in
                                 </Link>
                                 {!minimal && (
                                     <Link
                                         href="/contact-sales"
-                                        className={`hidden items-center rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white transition-[background-color,box-shadow] duration-150 hover:bg-brand-hover md:inline-flex ${
-                                            onOrb ? 'ring-1 ring-white/70' : ''
+                                        className={`hidden items-center rounded-md px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 md:inline-flex ${
+                                            onOrb ? 'bg-ink hover:bg-ink/85' : 'bg-brand hover:bg-brand-hover'
                                         }`}
                                     >
                                         Contact sales
