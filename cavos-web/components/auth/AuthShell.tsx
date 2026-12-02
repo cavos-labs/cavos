@@ -11,6 +11,13 @@ import { HeroOrb } from '@/components/HeroOrb'
  *
  * `footer` renders as a tinted band closing the card (e.g. "Create account").
  */
+/** Shared field and button styles, so every auth page reads as one form. */
+export const AUTH_INPUT = 'h-12 w-full rounded-md border border-line-strong bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink/35 transition-[border-color,box-shadow,background-color] duration-150 hover:border-ink/25 focus:border-brand focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand/12 disabled:opacity-50'
+export const AUTH_LABEL = 'mb-2 block text-sm font-medium text-ink/80'
+export const AUTH_PRIMARY = 'inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-brand text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-brand-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60'
+export const AUTH_SECONDARY = 'inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-md border border-line-strong bg-white text-[15px] font-semibold text-ink transition-colors duration-150 hover:border-ink/30 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60'
+export const AUTH_ERROR = 'rounded-md border border-danger/20 bg-danger-soft px-3.5 py-3 text-sm text-danger'
+
 export function AuthShell({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) {
     return (
         <main className="relative isolate min-h-screen overflow-hidden bg-white text-ink">

@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { CavosMark } from '@/components/brand/CavosMark'
-import { AssemblingMark } from '@/components/brand/AssemblingMark'
 
 /**
  * Site footer.
@@ -175,8 +174,8 @@ export function Footer() {
                 </div>
 
                 <div aria-hidden className="relative h-[var(--band)] md:absolute md:inset-0 md:h-auto">
-                    <div className="absolute inset-x-0 top-[74%] h-px bg-white/35" />
-                    <AssemblingMark className="absolute top-[calc(var(--band)*0.10)] h-[calc(var(--band)*1.28)] w-auto text-white [right:var(--edge)]" />
+                    <div className="absolute left-0 top-[74%] h-px w-[max(0px,calc(100%-var(--edge)-var(--band)*1.038))] bg-white/35" />
+                    <CavosMark className="absolute top-[calc(var(--band)*0.10)] h-[calc(var(--band)*1.28)] w-auto text-white [right:var(--edge)]" />
                 </div>
             </div>
         </footer>

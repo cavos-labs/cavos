@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { AuthShell } from '@/components/auth/AuthShell'
+import { AuthShell, AUTH_ERROR, AUTH_INPUT, AUTH_LABEL, AUTH_PRIMARY, AUTH_SECONDARY } from '@/components/auth/AuthShell'
 import { Icon } from '@/components/ui/Icon'
 import { createClient } from '@/lib/supabase/client'
 
@@ -75,7 +75,6 @@ export default function LoginPage() {
     }
 
     const busy = loading || passkeyLoading
-    const inputCls = 'h-12 w-full rounded-md border border-line-strong bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink/35 transition-[border-color,box-shadow,background-color] duration-150 hover:border-ink/25 focus:border-brand focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand/12 disabled:opacity-50'
 
     return (
         <AuthShell
@@ -100,14 +99,14 @@ export default function LoginPage() {
                 </p>
             )}
             {error && (
-                <p role="alert" className="mt-6 rounded-md border border-danger/20 bg-danger-soft px-3.5 py-3 text-sm text-danger">
+                <p role="alert" className={`mt-6 ${AUTH_ERROR}`}>
                     {error}
                 </p>
             )}
 
             <form onSubmit={handleSubmit} className="mt-7 space-y-5">
                 <div>
-                    <label htmlFor="email" className="mb-2 block text-sm font-medium text-ink/80">Email</label>
+                    <label htmlFor="email" className={AUTH_LABEL}>Email</label>
                     <input
                         id="email"
                         name="email"
@@ -118,7 +117,7 @@ export default function LoginPage() {
                         onChange={(e) => setEmail(e.target.value)}
                         required
                         disabled={loading}
-                        className={inputCls}
+                        className={AUTH_INPUT}
                     />
                 </div>
 
@@ -139,7 +138,7 @@ export default function LoginPage() {
                             onChange={(e) => setPassword(e.target.value)}
                             required
                             disabled={loading}
-                            className={`${inputCls} pr-12`}
+                            className={`${AUTH_INPUT} pr-12`}
                         />
                         <button
                             type="button"
@@ -156,7 +155,7 @@ export default function LoginPage() {
                 <button
                     type="submit"
                     disabled={busy}
-                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-brand text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-brand-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                    className={AUTH_PRIMARY}
                 >
                     {loading && <Icon.Spinner size={16} weight="bold" className="animate-spin" />}
                     {loading ? 'Signing in…' : 'Sign in'}
@@ -173,7 +172,7 @@ export default function LoginPage() {
                 type="button"
                 onClick={signInWithPasskey}
                 disabled={busy}
-                className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-md border border-line-strong bg-white text-[15px] font-semibold text-ink transition-colors duration-150 hover:border-ink/30 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60"
+                className={AUTH_SECONDARY}
             >
                 {passkeyLoading ? <Icon.Spinner size={17} className="animate-spin" /> : <Icon.Key size={17} className="text-brand" />}
                 {passkeyLoading ? 'Waiting for passkey…' : 'Passkey'}
