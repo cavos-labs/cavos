@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Header } from '@/components/Header'
+import { AuthShell, AUTH_ERROR, AUTH_INPUT, AUTH_LABEL, AUTH_PRIMARY } from '@/components/auth/AuthShell'
+import { Icon } from '@/components/ui/Icon'
 
 export default function UpdatePasswordPage() {
     const router = useRouter()
@@ -52,97 +52,72 @@ export default function UpdatePasswordPage() {
             setTimeout(() => {
                 router.push('/dashboard')
             }, 2000)
-        } catch (err) {
+        } catch {
             setError('An unexpected error occurred')
             setLoading(false)
         }
     }
 
-    return (
-        <main className="min-h-screen bg-[#FFFFFF]">
-            <Header />
-
-            <div className="pt-24 md:pt-32 pb-12 md:pb-20 px-4 md:px-6 flex items-center justify-center min-h-screen">
-                <div className="w-full max-w-md">
-                    <div className="text-center mb-6 md:mb-8">
-                        <h1 className="text-3xl md:text-4xl font-semibold tracking-[-0.02em] mb-2">
-                            Set new password
-                        </h1>
-                        <p className="text-black/60 text-sm md:text-base">
-                            Enter your new password below
-                        </p>
+    if (success) {
+        return (
+            <AuthShell>
+                <div role="status">
+                    <div className="grid h-12 w-12 place-items-center rounded-lg bg-brand-soft text-brand">
+                        <Icon.Check size={24} />
                     </div>
-
-                    <div className="bg-white border border-black/10 rounded-2xl p-6 md:p-8 shadow-sm">
-                        {success ? (
-                            <div className="text-center py-4">
-                                <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                                    </svg>
-                                </div>
-                                <h3 className="text-lg font-semibold text-black mb-2">Password updated!</h3>
-                                <p className="text-black/60 mb-6 text-sm">
-                                    Your password has been changed successfully. Redirecting to dashboard...
-                                </p>
-                            </div>
-                        ) : (
-                            <>
-                                {error && (
-                                    <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-                                        <p className="text-red-600 text-sm">{error}</p>
-                                    </div>
-                                )}
-
-                                <form onSubmit={handleSubmit} className="space-y-5">
-                                    <div>
-                                        <label htmlFor="password" className="block text-sm font-medium text-black/80 mb-2">
-                                            New Password
-                                        </label>
-                                        <input
-                                            id="password"
-                                            type="password"
-                                            value={password}
-                                            onChange={(e) => setPassword(e.target.value)}
-                                            placeholder="••••••••"
-                                            required
-                                            disabled={loading}
-                                            className="w-full px-4 py-3 bg-white border border-black/20 rounded-lg text-black placeholder:text-black/40 focus:outline-none focus:border-black/50 transition-colors disabled:opacity-50"
-                                        />
-                                        <p className="text-xs text-black/50 mt-1">
-                                            Must be at least 8 characters
-                                        </p>
-                                    </div>
-
-                                    <div>
-                                        <label htmlFor="confirmPassword" className="block text-sm font-medium text-black/80 mb-2">
-                                            Confirm Password
-                                        </label>
-                                        <input
-                                            id="confirmPassword"
-                                            type="password"
-                                            value={confirmPassword}
-                                            onChange={(e) => setConfirmPassword(e.target.value)}
-                                            placeholder="••••••••"
-                                            required
-                                            disabled={loading}
-                                            className="w-full px-4 py-3 bg-white border border-black/20 rounded-lg text-black placeholder:text-black/40 focus:outline-none focus:border-black/50 transition-colors disabled:opacity-50"
-                                        />
-                                    </div>
-
-                                    <button
-                                        type="submit"
-                                        disabled={loading}
-                                        className="w-full px-8 py-3.5 bg-brand text-white rounded-full font-medium hover:bg-brand-hover transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                                    >
-                                        {loading ? 'Updating...' : 'Update Password'}
-                                    </button>
-                                </form>
-                            </>
-                        )}
-                    </div>
+                    <h1 className="mt-6 text-2xl font-semibold tracking-[-0.02em] text-ink">Password updated</h1>
+                    <p className="mt-3 text-[15px] leading-relaxed text-ink/65">
+                        Your password has been changed. Taking you to the dashboard…
+                    </p>
                 </div>
-            </div>
-        </main>
+            </AuthShell>
+        )
+    }
+
+    return (
+        <AuthShell>
+            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink">Set a new password</h1>
+
+            {error && <p role="alert" className={`mt-6 ${AUTH_ERROR}`}>{error}</p>}
+
+            <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+                <div>
+                    <label htmlFor="password" className={AUTH_LABEL}>New password</label>
+                    <input
+                        id="password"
+                        name="new-password"
+                        type="password"
+                        autoComplete="new-password"
+                        aria-describedby="password-hint"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                        disabled={loading}
+                        className={AUTH_INPUT}
+                    />
+                    <p id="password-hint" className="mt-2 text-[13px] text-ink/50">At least 8 characters.</p>
+                </div>
+
+                <div>
+                    <label htmlFor="confirmPassword" className={AUTH_LABEL}>Confirm password</label>
+                    <input
+                        id="confirmPassword"
+                        name="confirm-password"
+                        type="password"
+                        autoComplete="new-password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        required
+                        disabled={loading}
+                        className={AUTH_INPUT}
+                    />
+                </div>
+
+                <button type="submit" disabled={loading} className={AUTH_PRIMARY}>
+                    {loading && <Icon.Spinner size={16} weight="bold" className="animate-spin" />}
+                    {loading ? 'Updating…' : 'Update password'}
+                </button>
+            </form>
+        </AuthShell>
     )
 }
