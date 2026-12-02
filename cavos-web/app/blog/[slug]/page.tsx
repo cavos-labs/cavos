@@ -66,7 +66,7 @@ export default async function BlogPostPage({ params }: Props) {
   });
 
   return (
-    <div className="min-h-screen font-[family-name:var(--font-geist)] bg-white">
+    <div className="min-h-screen font-sans bg-white">
       <script
         id="blog-post-json-ld"
         type="application/ld+json"
@@ -125,7 +125,7 @@ export default async function BlogPostPage({ params }: Props) {
             </span>
           </div>
 
-          <h1 className="text-[clamp(2rem,5vw,3.5rem)] font-[family-name:var(--font-geist)] font-bold text-white leading-[1.0] tracking-tight max-w-3xl mb-5">
+          <h1 className="text-[clamp(2rem,5vw,3.5rem)] font-sans font-bold text-white leading-[1.0] tracking-tight max-w-3xl mb-5">
             {post.meta.title}
           </h1>
           <p className="text-white/45 text-base md:text-lg max-w-2xl leading-relaxed">

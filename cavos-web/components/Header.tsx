@@ -1,54 +1,59 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { useState, useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { motion, useReducedMotion } from 'framer-motion'
-import { MegaMenu, type MegaMenuProps } from '@/components/MegaMenu'
+import { NavMenu, type NavMenuProps } from '@/components/nav/NavMenu'
+import { CavosMark } from '@/components/brand/CavosMark'
 import { Sheet } from '@/components/ui/Sheet'
 import { FADE, SPRING_DEFAULT } from '@/lib/motion'
 
-const DEVELOPER_MENU: Omit<MegaMenuProps, 'onOpenChange'> = {
-    label: 'Developer',
-    left: {
-        heading: 'Developer',
-        items: [
-            { title: 'Documentation', description: 'Guides, architecture and device-native signing.', href: 'https://docs.cavos.xyz' },
-            { title: 'API Reference', description: 'Endpoints, authentication and chain configuration.', href: 'https://docs.cavos.xyz' },
-            { title: 'SDKs & Libraries', description: 'Install @cavos/kit and start integrating.', href: 'https://docs.cavos.xyz' },
-        ],
-    },
-    right: {
-        heading: 'Explore',
-        cards: [
-            { title: 'Playground', description: 'Try the SDK live in an interactive demo.', href: 'https://demo.cavos.xyz', art: 'playground' },
-            { title: 'Dashboard', description: 'Manage apps, API keys and usage.', href: '/dashboard', art: 'dashboard' },
-        ],
-    },
-    footer: { title: 'Start building', description: 'Create an app and get your API key.', ctaLabel: 'Get started', href: 'https://docs.cavos.xyz' },
+const DOCS = 'https://docs.cavos.xyz'
+
+const DEVELOPERS_MENU: NavMenuProps = {
+    label: 'Developers',
+    links: [
+        { title: 'Documentation', description: 'Guides and the @cavos/kit API.', href: DOCS, icon: 'docs' },
+        { title: 'API reference', description: 'Endpoints and chain configuration.', href: `${DOCS}/docs/api-reference`, icon: 'code' },
+        { title: 'Blog', description: 'Guides and product updates.', href: '/blog', icon: 'updates' },
+    ],
+    cards: [
+        { title: 'Playground', description: 'Sign a transaction on your own device.', href: 'https://demo.cavos.xyz', art: 'playground' },
+        { title: 'Dashboard', description: 'Apps, API keys and usage.', href: '/dashboard', art: 'dashboard' },
+    ],
 }
 
-const RESOURCES_MENU: Omit<MegaMenuProps, 'onOpenChange'> = {
+const RESOURCES_MENU: NavMenuProps = {
     label: 'Resources',
-    left: {
-        heading: 'Contact',
-        items: [
-            { title: 'Embedded wallet', description: 'Custody models, key management, and how to choose an SDK.', href: '/embedded-wallet' },
-            { title: 'Best embedded wallet', description: 'Chain first, then custody, then connect versus provision.', href: '/blog/best-embedded-wallet' },
-            { title: 'Contact sales', description: 'Talk to us about your integration and pricing.', href: '/contact-sales' },
-            { title: 'Custody', description: 'What it costs when your app can move a user’s crypto.', href: '/custody' },
-            { title: 'Email us', description: 'adrianvrj@cavos.xyz', href: 'mailto:adrianvrj@cavos.xyz' },
-        ],
-    },
-    right: {
-        heading: 'Company',
-        cards: [
-            { title: 'About', description: 'Our mission and the team behind Cavos.', art: 'about', disabled: true },
-        ],
-    },
+    links: [
+        { title: 'Embedded wallets', description: 'Custody models and how to choose.', href: '/embedded-wallet', icon: 'wallet' },
+        { title: 'Compare providers', description: 'Cavos next to Privy, Turnkey and others.', href: '/compare', icon: 'compare' },
+        { title: 'Custody', description: 'What it costs when your app can move user funds.', href: '/custody', icon: 'shield' },
+    ],
+    cards: [
+        { title: 'About Cavos', description: 'The team, and why we build device-native accounts.', href: '/about', art: 'about' },
+    ],
 }
+
+const MOBILE_LINKS = [
+    { label: 'Pricing', href: '/pricing' },
+    { label: 'Docs', href: DOCS },
+    { label: 'Playground', href: 'https://demo.cavos.xyz' },
+    { label: 'Embedded wallets', href: '/embedded-wallet' },
+    { label: 'Compare providers', href: '/compare' },
+    { label: 'Custody', href: '/custody' },
+    { label: 'About', href: '/about' },
+]
+
+const MOBILE_ACCOUNT_LINKS = [
+    { label: 'Dashboard', href: '/dashboard' },
+    { label: 'Organizations', href: '/dashboard/organizations' },
+    { label: 'Applications', href: '/dashboard/apps' },
+]
+
+const isExternal = (href: string) => /^https?:/.test(href)
 
 export function Header() {
     const router = useRouter()
@@ -57,21 +62,15 @@ export function Header() {
     const [isAuthenticated, setIsAuthenticated] = useState(false)
     const [scrolled, setScrolled] = useState(false)
     const [hidden, setHidden] = useState(false)
-    const [hovered, setHovered] = useState(false)
-    const [devOpen, setDevOpen] = useState(false)
-    const [resOpen, setResOpen] = useState(false)
     const reduced = useReducedMotion()
-    // Full-bleed panel: measured once on mount so the drag maths has a real
-    // dimension to rubber-band and project against.
+    // Full-bleed sheet: measured on mount so the drag maths has a real width.
     const [menuWidth, setMenuWidth] = useState(400)
-    const anyMenuOpen = devOpen || resOpen
-    const isLanding = pathname === '/'
-    // Focused pages (e.g. contact sales) show only the logo + a single account
+    // Focused pages (e.g. contact sales) keep only the mark and one account
     // action, so nothing competes with the task in front of the visitor.
     const minimal = pathname === '/contact-sales'
-    // No chrome at rest on any page. Hover or scroll brings the solid bar in
-    // (Stripe-style); the border only ever appears on those states.
-    const transparent = !scrolled && !hovered
+    // On the landing page the hero orb sits under the right side of the bar
+    // until the visitor scrolls, so the actions invert to stay legible on it.
+    const onOrb = pathname === '/' && !scrolled
 
     useEffect(() => {
         const measure = () => setMenuWidth(window.innerWidth)
@@ -93,21 +92,18 @@ export function Header() {
         let lastY = window.scrollY
         const handleScroll = () => {
             const y = window.scrollY
-            setScrolled(y > 24)
-            // Hide on scroll down, reveal on scroll up. Always shown near the top
-            // or while the mobile menu / a hover is active.
-            if (isMenuOpen || hovered || y < 120) {
-                setHidden(false)
-            } else if (y > lastY + 4) {
-                setHidden(true)
-            } else if (y < lastY - 4) {
-                setHidden(false)
-            }
+            setScrolled(y > 8)
+            // Hide on scroll down, reveal on scroll up; always shown near the
+            // top or while the mobile menu is open.
+            if (isMenuOpen || y < 120) setHidden(false)
+            else if (y > lastY + 4) setHidden(true)
+            else if (y < lastY - 4) setHidden(false)
             lastY = y
         }
+        handleScroll()
         window.addEventListener('scroll', handleScroll, { passive: true })
         return () => window.removeEventListener('scroll', handleScroll)
-    }, [isMenuOpen, hovered])
+    }, [isMenuOpen])
 
     const handleLogout = async () => {
         const supabase = createClient()
@@ -118,156 +114,139 @@ export function Header() {
         router.refresh()
     }
 
+    const closeMenu = () => setIsMenuOpen(false)
+
     return (
         <>
-            {/* Hide/reveal is a spring, not a 300ms curve: reversing your
-                scroll mid-hide catches the bar where it is and brings it back,
-                instead of making you wait out an animation you already changed
-                your mind about. */}
+            {/* Hide/reveal is a spring, so reversing the scroll mid-hide
+                catches the bar where it is instead of finishing the animation. */}
             <motion.header
-                onMouseEnter={() => setHovered(true)}
-                onMouseLeave={() => setHovered(false)}
                 animate={{ y: hidden && !isMenuOpen ? '-100%' : '0%' }}
                 transition={reduced ? FADE : SPRING_DEFAULT}
-                className="fixed top-0 left-0 right-0 z-50 px-6 md:px-8">
-                <div className={`max-w-[1232px] mx-auto my-2 px-4 md:px-5 h-14 flex items-center justify-between gap-6 transition-all duration-300 ${
-                    anyMenuOpen ? 'rounded-t-xl rounded-b-none' : 'rounded-xl'
-                } ${
-                    transparent ? 'bg-transparent' : 'material-chrome-floating'
-                }`}>
-
-                  <div className="flex items-center gap-10">
-                    {/* Logo */}
-                    <Link href="/" className="flex items-center shrink-0 hover:opacity-70 transition-opacity">
-                        <Image
-                            src="/cavos-black.png"
-                            alt="Cavos"
-                            width={112}
-                            height={44}
-                            className="h-8 w-auto"
-                        />
+                // Focus inside the bar must never sit off-screen.
+                onFocusCapture={() => setHidden(false)}
+                className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color] duration-200 ${
+                    scrolled ? 'border-b border-line bg-white/90 backdrop-blur-md' : 'border-b border-transparent bg-transparent'
+                }`}
+            >
+                <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-8 px-5 md:px-8">
+                    <Link href="/" aria-label="Cavos home" className="-m-2 flex shrink-0 items-center p-2 text-ink transition-opacity hover:opacity-70">
+                        <CavosMark className="h-7 w-auto" />
                     </Link>
 
-                    {/* Desktop nav */}
                     {!minimal && (
-                    <nav className="hidden md:flex items-center gap-8">
-                        <MegaMenu {...DEVELOPER_MENU} onOpenChange={setDevOpen} />
-                        <MegaMenu {...RESOURCES_MENU} onOpenChange={setResOpen} />
-                        <Link
-                            href="/pricing"
-                            className="text-sm font-medium text-ink/60 hover:text-ink transition-colors"
-                        >
-                            Pricing
-                        </Link>
-                    </nav>
+                        <nav aria-label="Main" className="relative hidden items-center gap-0.5 md:flex">
+                            <NavMenu {...DEVELOPERS_MENU} />
+                            <NavMenu {...RESOURCES_MENU} />
+                            <Link
+                                href="/pricing"
+                                className="rounded-md px-2.5 py-2 text-sm font-medium text-ink/65 transition-colors duration-150 hover:bg-ink/[0.04] hover:text-ink"
+                            >
+                                Pricing
+                            </Link>
+                        </nav>
                     )}
-                  </div>
 
-                    {/* Desktop CTA */}
-                    <div className="flex items-center gap-2.5">
-                        {!isAuthenticated ? (
-                            <>
-                                <Link
-                                    href="/login"
-                                    className={`${minimal ? 'inline-flex' : 'hidden md:inline-flex'} items-center px-4 py-2 text-sm font-semibold text-ink bg-white rounded-md border border-line-strong hover:border-ink/40 transition-colors duration-150`}
-                                >
-                                    Sign In
-                                </Link>
-                                {!minimal && (
-                                <Link
-                                    href="/contact-sales"
-                                    data-pressable
-                                    className="hidden md:inline-flex items-center px-4 py-2 text-sm font-semibold rounded-md bg-brand text-white hover:bg-brand-hover transition-colors duration-150"
-                                >
-                                    Contact Sales
-                                </Link>
-                                )}
-                            </>
-                        ) : (
+                    <div className="ml-auto flex items-center gap-1.5">
+                        {isAuthenticated ? (
                             <Link
                                 href="/dashboard"
-                                data-pressable
-                                className={`${minimal ? 'inline-flex' : 'hidden md:inline-flex'} items-center px-4 py-2 text-sm font-semibold rounded-md bg-brand text-white hover:bg-brand-hover transition-colors duration-150`}
+                                className={`${minimal ? 'inline-flex' : 'hidden md:inline-flex'} items-center rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white transition-[background-color,box-shadow] duration-150 hover:bg-brand-hover ${
+                                    onOrb ? 'ring-1 ring-white/70' : ''
+                                }`}
                             >
                                 Dashboard
                             </Link>
+                        ) : (
+                            <>
+                                <Link
+                                    href="/login"
+                                    className={`${minimal ? 'inline-flex' : 'hidden md:inline-flex'} items-center rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 ${onOrb ? 'bg-white/85 text-ink backdrop-blur-sm hover:bg-white' : 'text-ink/65 hover:text-ink'}`}
+                                >
+                                    Sign in
+                                </Link>
+                                {!minimal && (
+                                    <Link
+                                        href="/contact-sales"
+                                        className={`hidden items-center rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white transition-[background-color,box-shadow] duration-150 hover:bg-brand-hover md:inline-flex ${
+                                            onOrb ? 'ring-1 ring-white/70' : ''
+                                        }`}
+                                    >
+                                        Contact sales
+                                    </Link>
+                                )}
+                            </>
                         )}
 
-                        {/* Hamburger */}
-                        <button
-                            onClick={() => setIsMenuOpen(!isMenuOpen)}
-                            data-pressable
-                            aria-expanded={isMenuOpen}
-                            className={`${minimal ? 'hidden' : 'md:hidden'} ml-1 w-9 h-9 flex items-center justify-center transition-colors ${transparent ? 'text-white mix-blend-difference' : 'text-ink/70 hover:text-ink'}`}
-                            aria-label="Toggle menu"
-                        >
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                                {isMenuOpen
-                                    ? <><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></>
-                                    : <><line x1="3" y1="8" x2="21" y2="8" /><line x1="3" y1="16" x2="21" y2="16" /></>
-                                }
-                            </svg>
-                        </button>
+                        {!minimal && (
+                            <button
+                                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                                aria-expanded={isMenuOpen}
+                                aria-label="Open menu"
+                                className={`-mr-2 flex h-11 w-11 items-center justify-center transition-colors md:hidden ${onOrb ? 'text-white' : 'text-ink/75 hover:text-ink'}`}
+                            >
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                                    <line x1="3" y1="8" x2="21" y2="8" /><line x1="3" y1="16" x2="21" y2="16" />
+                                </svg>
+                            </button>
+                        )}
                     </div>
                 </div>
             </motion.header>
 
-            {/* Mobile menu — enters from the right and leaves to the right, and
-                can be dragged or flicked away in that same direction. */}
+            {/* Mobile menu: enters from the right, leaves to the right, and can
+                be dragged or flicked away in that same direction. */}
             <Sheet
                 open={isMenuOpen}
-                onClose={() => setIsMenuOpen(false)}
+                onClose={closeMenu}
                 side="right"
                 size={menuWidth}
                 label="Menu"
                 scrimClassName="md:hidden"
-                className="fixed inset-0 h-full w-full bg-white z-50 md:hidden touch-pan-y"
+                className="fixed inset-0 z-50 h-full w-full touch-pan-y bg-white md:hidden"
             >
-                <div className="flex flex-col h-full">
-                    <div className="flex items-center justify-between px-6 h-[4.5rem] border-b border-black/[0.06]">
-                        <Image src="/cavos-black.png" alt="Cavos" width={90} height={36} className="h-8 w-auto" />
-                        <button onClick={() => setIsMenuOpen(false)} className="w-8 h-8 flex items-center justify-center text-black/50 hover:text-black transition-colors" aria-label="Close menu">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                <div className="flex h-full flex-col">
+                    <div className="flex h-16 items-center justify-between border-b border-line px-5">
+                        <CavosMark className="h-7 w-auto text-ink" />
+                        <button onClick={closeMenu} className="-mr-2 flex h-11 w-11 items-center justify-center text-ink/60 transition-colors hover:text-ink" aria-label="Close menu">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
                                 <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
                             </svg>
                         </button>
                     </div>
 
-                    <nav className="flex-1 px-4 py-4 space-y-0.5">
-                        {isAuthenticated ? (
-                            <>
-                                {[
-                                    { label: 'Dashboard', href: '/dashboard' },
-                                    { label: 'Organizations', href: '/dashboard/organizations' },
-                                    { label: 'Applications', href: '/dashboard/apps' },
-                                ].map((item) => (
-                                    <Link
-                                        key={item.href}
-                                        href={item.href}
-                                        onClick={() => setIsMenuOpen(false)}
-                                        className="block px-4 py-3.5 text-lg font-medium text-black hover:bg-black/5 rounded-xl transition-colors"
-                                    >
-                                        {item.label}
-                                    </Link>
-                                ))}
-                                <Link href="/pricing" onClick={() => setIsMenuOpen(false)} className="block px-4 py-3.5 text-lg font-medium text-black/50 hover:bg-black/5 rounded-xl transition-colors">Pricing</Link>
-                                <Link href="/embedded-wallet" onClick={() => setIsMenuOpen(false)} className="block px-4 py-3.5 text-lg font-medium text-black/50 hover:bg-black/5 rounded-xl transition-colors">Embedded wallet</Link>
-                                <Link href="/custody" onClick={() => setIsMenuOpen(false)} className="block px-4 py-3.5 text-lg font-medium text-black/50 hover:bg-black/5 rounded-xl transition-colors">Custody</Link>
-                                <a href="https://docs.cavos.xyz" target="_blank" rel="noopener noreferrer" onClick={() => setIsMenuOpen(false)} className="block px-4 py-3.5 text-lg font-medium text-black/50 hover:bg-black/5 rounded-xl transition-colors">Docs</a>
-                                <a href="https://demo.cavos.xyz" target="_blank" rel="noopener noreferrer" onClick={() => setIsMenuOpen(false)} className="block px-4 py-3.5 text-lg font-medium text-black/50 hover:bg-black/5 rounded-xl transition-colors">Playground</a>
-                                <button onClick={handleLogout} className="w-full text-left px-4 py-3.5 text-lg font-medium text-red-600 hover:bg-red-50 rounded-xl transition-colors">Sign Out</button>
-                            </>
+                    <nav aria-label="Mobile" className="flex-1 overflow-y-auto px-3 py-3">
+                        {isAuthenticated && MOBILE_ACCOUNT_LINKS.map((item) => (
+                            <Link key={item.href} href={item.href} onClick={closeMenu} className="block rounded-lg px-3 py-3 text-lg font-medium text-ink transition-colors hover:bg-surface">
+                                {item.label}
+                            </Link>
+                        ))}
+                        {MOBILE_LINKS.map((item) => isExternal(item.href) ? (
+                            <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer" onClick={closeMenu} className="block rounded-lg px-3 py-3 text-lg font-medium text-ink/70 transition-colors hover:bg-surface hover:text-ink">
+                                {item.label}
+                            </a>
                         ) : (
-                            <>
-                                <Link href="/login" onClick={() => setIsMenuOpen(false)} className="block px-4 py-3.5 text-lg font-medium text-black hover:bg-black/5 rounded-xl transition-colors">Log in</Link>
-                                <Link href="/pricing" onClick={() => setIsMenuOpen(false)} className="block px-4 py-3.5 text-lg font-medium text-black/50 hover:bg-black/5 rounded-xl transition-colors">Pricing</Link>
-                                <Link href="/embedded-wallet" onClick={() => setIsMenuOpen(false)} className="block px-4 py-3.5 text-lg font-medium text-black/50 hover:bg-black/5 rounded-xl transition-colors">Embedded wallet</Link>
-                                <Link href="/custody" onClick={() => setIsMenuOpen(false)} className="block px-4 py-3.5 text-lg font-medium text-black/50 hover:bg-black/5 rounded-xl transition-colors">Custody</Link>
-                                <a href="https://docs.cavos.xyz" target="_blank" rel="noopener noreferrer" onClick={() => setIsMenuOpen(false)} className="block px-4 py-3.5 text-lg font-medium text-black/50 hover:bg-black/5 rounded-xl transition-colors">Docs</a>
-                                <a href="https://demo.cavos.xyz" target="_blank" rel="noopener noreferrer" onClick={() => setIsMenuOpen(false)} className="block px-4 py-3.5 text-lg font-medium text-black/50 hover:bg-black/5 rounded-xl transition-colors">Playground</a>
-                            </>
+                            <Link key={item.href} href={item.href} onClick={closeMenu} className="block rounded-lg px-3 py-3 text-lg font-medium text-ink/70 transition-colors hover:bg-surface hover:text-ink">
+                                {item.label}
+                            </Link>
+                        ))}
+                        {isAuthenticated && (
+                            <button onClick={handleLogout} className="mt-1 w-full rounded-lg px-3 py-3 text-left text-lg font-medium text-danger transition-colors hover:bg-danger-soft">
+                                Sign out
+                            </button>
                         )}
                     </nav>
+
+                    {!isAuthenticated && (
+                        <div className="grid grid-cols-2 gap-2 border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                            <Link href="/login" onClick={closeMenu} className="flex h-12 items-center justify-center rounded-md border border-line-strong text-sm font-semibold text-ink">
+                                Sign in
+                            </Link>
+                            <Link href="/contact-sales" onClick={closeMenu} className="flex h-12 items-center justify-center rounded-md bg-brand text-sm font-semibold text-white">
+                                Contact sales
+                            </Link>
+                        </div>
+                    )}
                 </div>
             </Sheet>
         </>

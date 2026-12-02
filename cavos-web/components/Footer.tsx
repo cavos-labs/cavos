@@ -1,88 +1,180 @@
 import Link from 'next/link'
-import Image from 'next/image'
+import { CavosMark } from '@/components/brand/CavosMark'
+import { FooterMark } from '@/components/FooterMark'
+
+/**
+ * Site footer.
+ *
+ * Navigation on white, then an indigo band built from the mark itself: the
+ * mark sits large and cropped at the bottom right, and its horizontal gap is
+ * carried across the band as a rule that the legal line rests on.
+ *
+ * The band geometry is plain CSS (--band is the band's height). With band height H, the mark is 1.28H tall
+ * and hangs 0.38H below the band, so its gap centre lands at 74% of H, and its
+ * left edge sits 1.038H (the mark's width) in from the right edge plus the 4%
+ * overhang. Change one of these and the rule stops meeting the gap.
+ */
+
+type FooterLink = { label: string; href: string }
+
+const COLUMNS: { title: string; links: FooterLink[] }[] = [
+    {
+        title: 'Product',
+        links: [
+            { label: 'Embedded wallet SDK', href: '/embedded-wallet' },
+            { label: 'Starknet wallet', href: '/embedded-starknet-wallet' },
+            { label: 'Solana wallet', href: '/embedded-solana-wallet' },
+            { label: 'Stellar wallet', href: '/embedded-stellar-wallet' },
+            { label: 'Pricing', href: '/pricing' },
+        ],
+    },
+    {
+        title: 'Developers',
+        links: [
+            { label: 'Documentation', href: 'https://docs.cavos.xyz' },
+            { label: 'API reference', href: 'https://docs.cavos.xyz/docs/api-reference' },
+            { label: 'Playground', href: 'https://demo.cavos.xyz' },
+            { label: 'Dashboard', href: '/dashboard' },
+            { label: 'Stats', href: '/stats' },
+        ],
+    },
+    {
+        title: 'Guides',
+        links: [
+            { label: 'Blog', href: '/blog' },
+            { label: 'How to add an embedded wallet', href: '/blog/how-to-add-an-embedded-wallet' },
+            { label: 'Embedded wallet for Next.js', href: '/blog/embedded-wallet-nextjs' },
+            { label: 'Embedded vs smart wallet', href: '/blog/embedded-wallet-vs-smart-wallet' },
+            { label: 'Best embedded wallet', href: '/blog/best-embedded-wallet' },
+            { label: 'Wallet as a service', href: '/blog/wallet-as-a-service' },
+        ],
+    },
+    {
+        title: 'Company',
+        links: [
+            { label: 'About', href: '/about' },
+            { label: 'Custody', href: '/custody' },
+            { label: 'Contact sales', href: '/contact-sales' },
+            { label: 'hello@cavos.xyz', href: 'mailto:hello@cavos.xyz' },
+            { label: 'X / Twitter', href: 'https://twitter.com/cavosxyz' },
+        ],
+    },
+    {
+        title: 'Legal',
+        links: [
+            { label: 'Terms of Service', href: '/terms' },
+            { label: 'Privacy Policy', href: '/privacy' },
+            { label: 'Data Processing Agreement', href: '/dpa' },
+            { label: 'End-User Terms', href: '/user-terms' },
+            { label: 'End-User Privacy Policy', href: '/user-privacy' },
+        ],
+    },
+]
+
+const ALTERNATIVES: FooterLink[] = [
+    { label: 'Privy', href: '/privy-alternatives' },
+    { label: 'Turnkey', href: '/turnkey-alternatives' },
+    { label: 'Dynamic', href: '/dynamic-alternatives' },
+    { label: 'Magic', href: '/magic-alternatives' },
+    { label: 'Para', href: '/para-alternatives' },
+    { label: 'Web3Auth', href: '/web3auth-alternatives' },
+    { label: 'Dfns', href: '/dfns-alternatives' },
+]
+
+const linkCls = 'text-ink/60 transition-colors duration-150 hover:text-brand'
+
+function FooterAnchor({ href, className, children }: { href: string; className: string; children: React.ReactNode }) {
+    if (/^https?:/.test(href)) {
+        return <a href={href} target="_blank" rel="noopener noreferrer" className={className}>{children}</a>
+    }
+    if (href.startsWith('mailto:')) {
+        return <a href={href} className={className}>{children}</a>
+    }
+    return <Link href={href} className={className}>{children}</Link>
+}
 
 export function Footer() {
     return (
-        <footer className="bg-surface border-t border-line py-20 px-8 md:px-12">
-            <div className="max-w-[1400px] mx-auto grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-12 md:gap-20">
-                <div className="col-span-2 space-y-6">
-                    <Link href="/" className="inline-block hover:opacity-75 transition-opacity">
-                        <Image
-                            src="/cavos-black.png"
-                            alt="Cavos"
-                            width={100}
-                            height={40}
-                            className="h-8 w-auto"
-                        />
+        <footer className="border-t border-line bg-white text-ink">
+            <div className="mx-auto max-w-[1280px] px-5 pt-16 md:px-8 md:pt-20">
+                <div className="grid gap-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,9fr)] lg:gap-16">
+                    <div>
+                        <Link href="/" aria-label="Cavos home" className="inline-flex text-ink transition-opacity hover:opacity-70">
+                            <CavosMark className="h-8 w-auto" />
+                        </Link>
+                        <p className="mt-5 max-w-[30ch] text-[15px] leading-relaxed text-ink/65">
+                            Verifiable, MPC-free embedded wallets for the next generation of applications.
+                        </p>
+                        <div className="mt-6 flex flex-wrap gap-2">
+                            <Link href="/contact-sales" className="inline-flex items-center rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand-hover">
+                                Contact sales
+                            </Link>
+                            <a href="https://docs.cavos.xyz" target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-md border border-line-strong px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-150 hover:border-ink/40">
+                                Read the docs
+                            </a>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 xl:grid-cols-5">
+                        {COLUMNS.map((col) => (
+                            <div key={col.title}>
+                                <h2 className="text-sm font-semibold text-ink">{col.title}</h2>
+                                <ul className="mt-4 space-y-2.5 text-sm">
+                                    {col.links.map((link) => (
+                                        <li key={link.href}>
+                                            <FooterAnchor href={link.href} className={linkCls}>{link.label}</FooterAnchor>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="mt-14 flex flex-col gap-x-6 gap-y-3 border-t border-line py-6 text-sm sm:flex-row sm:items-baseline">
+                    <Link href="/compare" className="shrink-0 font-semibold text-ink transition-colors hover:text-brand">
+                        Compare Cavos with
                     </Link>
-                    <p className="text-sm text-black/40 max-w-xs leading-relaxed">
-                        Verifiable, MPC-free embedded wallets for the next generation of applications.
-                    </p>
-                </div>
-
-                <div className="space-y-5">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-black/50">Products</p>
-                    <ul className="space-y-3 text-sm font-medium text-black/40">
-                        <li><Link href="/embedded-wallet" className="hover:text-black transition-colors">Embedded wallet SDK</Link></li>
-                        <li><Link href="/embedded-starknet-wallet" className="hover:text-black transition-colors">Starknet wallet</Link></li>
-                        <li><Link href="/embedded-solana-wallet" className="hover:text-black transition-colors">Solana wallet</Link></li>
-                        <li><Link href="/embedded-stellar-wallet" className="hover:text-black transition-colors">Stellar wallet</Link></li>
-                        <li><Link href="https://studioframezz.com/en" target="_blank" rel="noopener" className="hover:text-black transition-colors">Framezz</Link></li>
-                        <li><Link href="https://galleries.studioframezz.com/" target="_blank" rel="noopener" className="hover:text-black transition-colors">Framezz Galleries</Link></li>
-                    </ul>
-                </div>
-
-                <div className="space-y-5">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-black/50">Resources</p>
-                    <ul className="space-y-3 text-sm font-medium text-black/40">
-                        <li><Link href="/embedded-wallet" className="hover:text-black transition-colors">Embedded wallet</Link></li>
-                        <li><Link href="/blog/how-to-add-an-embedded-wallet" className="hover:text-black transition-colors">How to add an embedded wallet</Link></li>
-                        <li><Link href="/blog/embedded-wallet-nextjs" className="hover:text-black transition-colors">Embedded wallet for Next.js</Link></li>
-                        <li><Link href="/blog/embedded-wallet-vs-smart-wallet" className="hover:text-black transition-colors">Embedded wallet vs smart wallet</Link></li>
-                        <li><Link href="/blog/best-embedded-wallet" className="hover:text-black transition-colors">Best embedded wallet</Link></li>
-                        <li><Link href="/blog/wallet-as-a-service" className="hover:text-black transition-colors">Wallet as a service</Link></li>
-                        <li><Link href="/compare" className="hover:text-black transition-colors">Compare providers</Link></li>
-                        <li><Link href="/privy-alternatives" className="hover:text-black transition-colors">Privy wallet alternatives</Link></li>
-                        <li><Link href="/turnkey-alternatives" className="hover:text-black transition-colors">Turnkey wallet alternatives</Link></li>
-                        <li><Link href="/dynamic-alternatives" className="hover:text-black transition-colors">Dynamic wallet alternatives</Link></li>
-                        <li><Link href="/magic-alternatives" className="hover:text-black transition-colors">Magic wallet alternatives</Link></li>
-                        <li><Link href="/para-alternatives" className="hover:text-black transition-colors">Para wallet alternatives</Link></li>
-                        <li><Link href="/web3auth-alternatives" className="hover:text-black transition-colors">Web3Auth wallet alternatives</Link></li>
-                        <li><Link href="/dfns-alternatives" className="hover:text-black transition-colors">Dfns wallet alternatives</Link></li>
-                        <li><Link href="/blog" className="hover:text-black transition-colors">Changelog</Link></li>
-                        <li><Link href="https://docs.cavos.xyz" target="_blank" className="hover:text-black transition-colors">Documentation</Link></li>
-                    </ul>
-                </div>
-
-                <div className="space-y-5">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-black/50">Company</p>
-                    <ul className="space-y-3 text-sm font-medium text-black/40">
-                        <li><Link href="/about" className="hover:text-black transition-colors">About</Link></li>
-                        <li><Link href="/stats" className="hover:text-black transition-colors">Stats</Link></li>
-                        <li><Link href="/custody" className="hover:text-black transition-colors">Custody</Link></li>
-                        <li><Link href="mailto:hello@cavos.xyz" className="hover:text-black transition-colors">Contact</Link></li>
-                        <li><Link href="https://twitter.com/cavosxyz" target="_blank" className="hover:text-black transition-colors">X / Twitter</Link></li>
-                    </ul>
-                </div>
-
-                <div className="space-y-5">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-black/50">Legal</p>
-                    <ul className="space-y-3 text-sm font-medium text-black/25">
-                        <li><a href="/terms" className="hover:text-black transition-colors">Terms of Service</a></li>
-                        <li><a href="/privacy" className="hover:text-black transition-colors">Privacy Policy</a></li>
-                        <li><a href="/dpa" className="hover:text-black transition-colors">Data Processing Agreement</a></li>
-                        <li><a href="/user-terms" className="hover:text-black transition-colors">End-User Terms</a></li>
-                        <li><a href="/user-privacy" className="hover:text-black transition-colors">End-User Privacy Policy</a></li>
+                    <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                        {ALTERNATIVES.map((alt) => (
+                            <li key={alt.href}>
+                                <Link href={alt.href} className={linkCls}>
+                                    <span className="sr-only">Cavos vs </span>{alt.label}<span className="sr-only"> alternatives</span>
+                                </Link>
+                            </li>
+                        ))}
                     </ul>
                 </div>
             </div>
 
-            <div className="max-w-[1400px] mx-auto mt-16 pt-8 border-t border-line flex flex-col md:flex-row justify-between items-center gap-6">
-                <p className="text-[10px] font-bold text-black/25 uppercase tracking-[0.2em]">© 2026 Cavos Labs. All rights reserved.</p>
-                <div className="flex items-center gap-8 opacity-30 hover:opacity-70 transition-opacity">
-                    <Link href="https://twitter.com/cavosxyz" target="_blank" aria-label="Cavos on X">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="text-black" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
-                    </Link>
+            {/* On a phone the line and the copy stack above the mark; from md up
+                they sit inside the band, on the rule. */}
+            <div className="relative overflow-hidden bg-brand text-white [--band:220px] [--edge:1.25rem] md:h-[var(--band)] md:[--band:clamp(300px,30vw,420px)] md:[--edge:max(2rem,calc((100%-1280px)/2+2rem))]">
+                <div className="px-5 pt-10 md:contents">
+                    <p className="max-w-[22ch] text-[clamp(1.375rem,2.6vw,2.25rem)] font-medium leading-[1.12] tracking-[-0.025em] text-balance md:absolute md:top-10 md:z-10 md:[left:var(--edge)] md:[width:min(22ch,max(0px,calc(104%-var(--band)*1.038-var(--edge)-1rem)))]">
+                        Device-native smart accounts on Starknet, Solana and Stellar.
+                    </p>
+
+                    <div className="mt-6 flex flex-col gap-x-6 gap-y-1.5 text-sm text-white/85 md:absolute md:top-[74%] md:z-10 md:mt-0 md:-translate-y-full md:pb-4 md:pr-6 md:[left:var(--edge)] md:[width:max(0px,calc(104%-var(--band)*1.038-var(--edge)))] lg:flex-row lg:flex-wrap lg:items-baseline">
+                        <p>© {new Date().getFullYear()} Cavos Labs. All rights reserved.</p>
+                        <a href="https://twitter.com/cavosxyz" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-white hover:underline">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                            </svg>
+                            @cavosxyz
+                        </a>
+                        <p>
+                            Also by Cavos Labs:{' '}
+                            <a href="https://studioframezz.com/en" target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:text-white hover:underline">Framezz</a>
+                            {' and '}
+                            <a href="https://galleries.studioframezz.com/" target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:text-white hover:underline">Framezz Galleries</a>
+                        </p>
+                    </div>
+                </div>
+
+                <div aria-hidden className="relative h-[var(--band)] md:absolute md:inset-0 md:h-auto">
+                    <FooterMark className="absolute right-[-4%] bottom-[calc(var(--band)*-0.38)] h-[calc(var(--band)*1.28)] w-auto text-white" />
+                    <div className="absolute left-0 top-[74%] h-px w-[max(0px,calc(104%-var(--band)*1.038))] bg-white/35" />
                 </div>
             </div>
         </footer>
