@@ -220,7 +220,7 @@ export default function BlogIndexPage() {
   };
 
   return (
-    <div className="min-h-screen font-[family-name:var(--font-geist)] bg-white">
+    <div className="min-h-screen font-sans bg-white">
       <script
         id="blog-breadcrumbs-json-ld"
         type="application/ld+json"
@@ -248,7 +248,7 @@ export default function BlogIndexPage() {
         <div className="relative max-w-[1400px] mx-auto px-6 md:px-12 py-20 md:py-28">
           <div className="flex flex-col gap-6 max-w-3xl">
             <h1
-              className="text-[clamp(3rem,8vw,5.5rem)] font-[family-name:var(--font-geist)] font-bold text-white leading-[0.9] tracking-tighter"
+              className="text-[clamp(3rem,8vw,5.5rem)] font-sans font-bold text-white leading-[0.9] tracking-tighter"
             >
               Changelog
             </h1>

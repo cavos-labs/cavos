@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Header } from '@/components/Header'
+import { AuthShell, AUTH_ERROR, AUTH_INPUT, AUTH_LABEL, AUTH_PRIMARY, AUTH_SECONDARY } from '@/components/auth/AuthShell'
 import { Icon } from '@/components/ui/Icon'
 import { createClient } from '@/lib/supabase/client'
 
@@ -19,6 +19,7 @@ export default function RegisterPage() {
     const [nextPath, setNextPath] = useState('/dashboard')
     const [passkeyRequested, setPasskeyRequested] = useState(false)
     const [passkeySupported, setPasskeySupported] = useState(false)
+    const [showPassword, setShowPassword] = useState(false)
 
     useEffect(() => {
         const timeoutId = window.setTimeout(() => {
@@ -99,184 +100,166 @@ export default function RegisterPage() {
         }
     }
 
-    return (
-        <main className="min-h-screen bg-[#FFFFFF]">
-            <Header />
+    const loginHref = `/login?${new URLSearchParams({ email, next: nextPath }).toString()}`
 
-            <div className="pt-24 md:pt-32 pb-12 md:pb-20 px-4 md:px-6 flex items-center justify-center min-h-screen">
-                <div className="w-full max-w-md animate-fadeIn">
-                    {/* Title */}
-                    <div className="text-center mb-6 md:mb-8">
-                        <h1 className="text-3xl md:text-4xl font-semibold tracking-[-0.02em] mb-2 text-balance">
-                            Create account
-                        </h1>
-                        <p className="text-black/55 text-sm md:text-base">
-                            Start building with Cavos
-                        </p>
-                    </div>
-
-                    {/* Form Card */}
-                    <div className="bg-white border border-line rounded-2xl p-6 md:p-8 shadow-sm shadow-black/[0.03]">
-                        {success ? (
-                            <div className="text-center py-8">
-                                <div className="w-16 h-16 bg-brand-soft rounded-2xl flex items-center justify-center mx-auto mb-6">
-                                    <Icon.Mail size={30} className="text-brand" />
-                                </div>
-                                <h3 className="text-xl font-semibold text-black mb-2">Check your email</h3>
-                                <p className="text-black/60 mb-6">
-                                    We&apos;ve sent a confirmation link to <span className="font-medium text-black">{email}</span>. Please verify your email to continue
-                                    {passkeyRequested ? ' and create your passkey' : ''}.
-                                </p>
-                                <Link
-                                    href={`/login?${new URLSearchParams({
-                                        email,
-                                        next: passkeyRequested
-                                            ? `/setup-passkey?next=${encodeURIComponent(nextPath)}`
-                                            : nextPath,
-                                    }).toString()}`}
-                                    className="inline-block w-full px-8 py-3.5 bg-brand text-white rounded-xl font-semibold hover:bg-brand-hover transition-all"
-                                >
-                                    Go to Login
-                                </Link>
-                            </div>
-                        ) : (
-                            <>
-                                {error && (
-                                    <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-                                        <p className="text-red-600 text-sm">{error}</p>
-                                    </div>
-                                )}
-
-                                <form onSubmit={handleSubmit} className="space-y-5">
-                                    <div>
-                                        <label htmlFor="fullName" className="block text-sm font-medium text-black/80 mb-2">
-                                            Full Name
-                                        </label>
-                                        <input
-                                            id="fullName"
-                                            type="text"
-                                            value={fullName}
-                                            onChange={(e) => setFullName(e.target.value)}
-                                            placeholder="John Doe"
-                                            disabled={loading}
-                                            className="w-full px-4 py-3 bg-white border border-line-strong rounded-lg text-black placeholder:text-black/40 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition-all disabled:opacity-50"
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label htmlFor="email" className="block text-sm font-medium text-black/80 mb-2">
-                                            Email
-                                        </label>
-                                        <div className="relative">
-                                            <Icon.Mail size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/30 pointer-events-none" />
-                                            <input
-                                                id="email"
-                                                type="email"
-                                                value={email}
-                                                onChange={(e) => setEmail(e.target.value)}
-                                                placeholder="you@example.com"
-                                                required
-                                                disabled={loading}
-                                                className="w-full pl-10 pr-4 py-3 bg-white border border-line-strong rounded-lg text-black placeholder:text-black/40 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition-all disabled:opacity-50"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label htmlFor="password" className="block text-sm font-medium text-black/80 mb-2">
-                                            Password
-                                        </label>
-                                        <div className="relative">
-                                            <Icon.Lock size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/30 pointer-events-none" />
-                                            <input
-                                                id="password"
-                                                type="password"
-                                                value={password}
-                                                onChange={(e) => setPassword(e.target.value)}
-                                                placeholder="••••••••"
-                                                required
-                                                disabled={loading}
-                                                className="w-full pl-10 pr-4 py-3 bg-white border border-line-strong rounded-lg text-black placeholder:text-black/40 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition-all disabled:opacity-50"
-                                            />
-                                        </div>
-                                        <p className="text-xs text-black/50 mt-1">
-                                            Must be at least 8 characters
-                                        </p>
-                                    </div>
-
-                                    {/* DPA + ToS acceptance */}
-                                    <label className="flex items-start gap-3 cursor-pointer group">
-                                        <input
-                                            type="checkbox"
-                                            checked={dpaAccepted}
-                                            onChange={(e) => setDpaAccepted(e.target.checked)}
-                                            disabled={loading}
-                                            className="mt-0.5 w-4 h-4 rounded border-black/30 accent-brand shrink-0 cursor-pointer"
-                                        />
-                                        <span className="text-xs text-black/50 leading-relaxed group-hover:text-black/70 transition-colors">
-                                            I agree to the{' '}
-                                            <Link href="/dpa" target="_blank" className="text-brand underline underline-offset-2 hover:opacity-80">
-                                                Data Processing Agreement
-                                            </Link>
-                                            {' '}and{' '}
-                                            <Link href="/privacy" target="_blank" className="text-brand underline underline-offset-2 hover:opacity-80">
-                                                Privacy Policy
-                                            </Link>
-                                            . I understand that Cavos acts as a Data Processor for my users&apos; data.
-                                        </span>
-                                    </label>
-
-                                    <button
-                                        type="submit"
-                                        name="signupMethod"
-                                        value="password"
-                                        disabled={loading || !dpaAccepted}
-                                        className="w-full px-8 py-3.5 bg-brand text-white rounded-xl font-semibold hover:bg-brand-hover active:scale-[0.99] transition-all disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
-                                    >
-                                        {loading && <Icon.Spinner size={16} weight="bold" className="animate-spin" />}
-                                        {loading ? 'Creating account...' : 'Create Account'}
-                                    </button>
-
-                                    {passkeySupported && (
-                                        <>
-                                            <div className="flex items-center gap-3 text-xs text-black/35">
-                                                <span className="h-px flex-1 bg-line" />
-                                                <span>or</span>
-                                                <span className="h-px flex-1 bg-line" />
-                                            </div>
-                                            <button
-                                                type="submit"
-                                                name="signupMethod"
-                                                value="passkey"
-                                                disabled={loading || !dpaAccepted}
-                                                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-white px-8 py-3.5 font-semibold text-black transition-colors hover:bg-black/[0.03] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
-                                            >
-                                                {loading && passkeyRequested
-                                                    ? <Icon.Spinner size={16} weight="bold" className="animate-spin" />
-                                                    : <Icon.Key size={17} />}
-                                                {loading && passkeyRequested ? 'Creating account...' : 'Create account with passkey'}
-                                            </button>
-                                            <p className="text-center text-xs leading-relaxed text-black/45">
-                                                After verifying your email, use Touch ID, Face ID, Windows Hello, or a security key.
-                                            </p>
-                                        </>
-                                    )}
-                                </form>
-                            </>
-                        )}
-                    </div>
-
-                    {/* Footer */}
-                    <div className="mt-6 text-center">
-                        <p className="text-black/60 text-sm">
-                            Already have an account?{' '}
-                            <Link href={`/login?${new URLSearchParams({ email, next: nextPath }).toString()}`} className="text-brand font-semibold hover:underline underline-offset-2">
-                                Sign in
-                            </Link>
-                        </p>
-                    </div>
+    if (success) {
+        return (
+            <AuthShell>
+                <div className="grid h-12 w-12 place-items-center rounded-lg bg-brand-soft text-brand">
+                    <Icon.Mail size={24} />
                 </div>
-            </div>
-        </main>
+                <h1 className="mt-6 text-2xl font-semibold tracking-[-0.02em] text-ink">Check your email</h1>
+                <p className="mt-3 text-[15px] leading-relaxed text-ink/65">
+                    We&apos;ve sent a confirmation link to <span className="font-medium text-ink">{email}</span>. Please verify your email to continue
+                    {passkeyRequested ? ' and create your passkey' : ''}.
+                </p>
+                <Link
+                    href={`/login?${new URLSearchParams({
+                        email,
+                        next: passkeyRequested
+                            ? `/setup-passkey?next=${encodeURIComponent(nextPath)}`
+                            : nextPath,
+                    }).toString()}`}
+                    className={`mt-8 ${AUTH_PRIMARY}`}
+                >
+                    Go to sign in
+                </Link>
+            </AuthShell>
+        )
+    }
+
+    return (
+        <AuthShell
+            footer={
+                <>
+                    Already have an account?{' '}
+                    <Link href={loginHref} className="font-semibold text-brand underline-offset-4 hover:underline">
+                        Sign in
+                    </Link>
+                </>
+            }
+        >
+            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink">Create your account</h1>
+
+            {error && <p role="alert" className={`mt-6 ${AUTH_ERROR}`}>{error}</p>}
+
+            <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+                <div>
+                    <label htmlFor="fullName" className={AUTH_LABEL}>Full name</label>
+                    <input
+                        id="fullName"
+                        name="name"
+                        type="text"
+                        autoComplete="name"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        disabled={loading}
+                        className={AUTH_INPUT}
+                    />
+                </div>
+
+                <div>
+                    <label htmlFor="email" className={AUTH_LABEL}>Email</label>
+                    <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        spellCheck={false}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                        disabled={loading}
+                        className={AUTH_INPUT}
+                    />
+                </div>
+
+                <div>
+                    <label htmlFor="password" className={AUTH_LABEL}>Password</label>
+                    <div className="relative">
+                        <input
+                            id="password"
+                            name="password"
+                            type={showPassword ? 'text' : 'password'}
+                            autoComplete="new-password"
+                            aria-describedby="password-hint"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                            disabled={loading}
+                            className={`${AUTH_INPUT} pr-12`}
+                        />
+                        <button
+                            type="button"
+                            onClick={() => setShowPassword((v) => !v)}
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                            aria-pressed={showPassword}
+                            className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-ink/45 transition-colors hover:text-ink"
+                        >
+                            {showPassword ? <Icon.EyeSlash size={18} /> : <Icon.Eye size={18} />}
+                        </button>
+                    </div>
+                    <p id="password-hint" className="mt-2 text-[13px] text-ink/50">At least 8 characters.</p>
+                </div>
+
+                {/* DPA + ToS acceptance */}
+                <label className="flex cursor-pointer items-start gap-3">
+                    <input
+                        type="checkbox"
+                        checked={dpaAccepted}
+                        onChange={(e) => setDpaAccepted(e.target.checked)}
+                        disabled={loading}
+                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-line-strong accent-brand"
+                    />
+                    <span className="text-[13px] leading-relaxed text-ink/60">
+                        I agree to the{' '}
+                        <Link href="/dpa" target="_blank" className="font-medium text-brand underline-offset-2 hover:underline">
+                            Data Processing Agreement
+                        </Link>
+                        {' '}and{' '}
+                        <Link href="/privacy" target="_blank" className="font-medium text-brand underline-offset-2 hover:underline">
+                            Privacy Policy
+                        </Link>
+                        . I understand that Cavos acts as a Data Processor for my users&apos; data.
+                    </span>
+                </label>
+
+                <button
+                    type="submit"
+                    name="signupMethod"
+                    value="password"
+                    disabled={loading || !dpaAccepted}
+                    className={AUTH_PRIMARY}
+                >
+                    {loading && !passkeyRequested && <Icon.Spinner size={16} weight="bold" className="animate-spin" />}
+                    {loading && !passkeyRequested ? 'Creating account…' : 'Create account'}
+                </button>
+
+                {passkeySupported && (
+                    <>
+                        <div className="flex items-center gap-3 text-[13px] text-ink/45">
+                            <span className="h-px flex-1 bg-line" />
+                            Or create it with
+                            <span className="h-px flex-1 bg-line" />
+                        </div>
+                        <button
+                            type="submit"
+                            name="signupMethod"
+                            value="passkey"
+                            disabled={loading || !dpaAccepted}
+                            className={AUTH_SECONDARY}
+                        >
+                            {loading && passkeyRequested
+                                ? <Icon.Spinner size={16} weight="bold" className="animate-spin" />
+                                : <Icon.Key size={17} className="text-brand" />}
+                            {loading && passkeyRequested ? 'Creating account…' : 'Passkey'}
+                        </button>
+                        <p className="text-center text-[13px] leading-relaxed text-ink/50">
+                            After verifying your email, use Touch ID, Face ID, Windows Hello, or a security key.
+                        </p>
+                    </>
+                )}
+            </form>
+        </AuthShell>
     )
 }

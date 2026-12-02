@@ -23,7 +23,7 @@ Selected: `bg-surface text-ink`. Never cream, never a painted indigo rail, never
 
 ## 3. Typography Rules
 
-- **UI / titles:** Geist. Page titles are semibold, not a display face.
+- **UI / titles:** Satoshi (variable, 300–900), on the marketing site and the console alike. Page titles are semibold, not a display face. Loaded from the Fontshare API; the licence forbids committing the font files to this public repo.
 - **Mono:** Geist Mono — identifiers and metrics
 - **Ramagothic:** marketing only. Never on the console.
 - Sidebar uses the mark alone

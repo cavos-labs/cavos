@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Header } from '@/components/Header'
+import { AuthShell, AUTH_ERROR, AUTH_INPUT, AUTH_LABEL, AUTH_PRIMARY, AUTH_SECONDARY } from '@/components/auth/AuthShell'
 import { Icon } from '@/components/ui/Icon'
 import { createClient } from '@/lib/supabase/client'
 
@@ -16,6 +16,7 @@ export default function LoginPage() {
     const [loading, setLoading] = useState(false)
     const [nextPath, setNextPath] = useState('/dashboard')
     const [passkeyLoading, setPasskeyLoading] = useState(false)
+    const [showPassword, setShowPassword] = useState(false)
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search)
@@ -73,114 +74,109 @@ export default function LoginPage() {
         }
     }
 
+    const busy = loading || passkeyLoading
+
     return (
-        <main className="min-h-screen bg-[#FFFFFF]">
-            <Header />
+        <AuthShell
+            footer={
+                <>
+                    New to Cavos?{' '}
+                    <Link
+                        href={`/register?${new URLSearchParams({ email, next: nextPath }).toString()}`}
+                        className="font-semibold text-brand underline-offset-4 hover:underline"
+                    >
+                        Create account
+                    </Link>
+                </>
+            }
+        >
+            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink">Sign in to your account</h1>
 
-            <div className="pt-24 md:pt-32 pb-12 md:pb-20 px-4 md:px-6 flex items-center justify-center min-h-screen">
-                <div className="w-full max-w-md animate-fadeIn">
-                    {/* Title */}
-                    <div className="text-center mb-6 md:mb-8">
-                        <h1 className="text-3xl md:text-4xl font-semibold tracking-[-0.02em] mb-2 text-balance">
-                            Welcome back
-                        </h1>
-                        <p className="text-black/55 text-sm md:text-base">
-                            Sign in to your account
-                        </p>
+            {notice && !error && (
+                <p role="status" className="mt-6 flex items-center gap-2 rounded-md border border-line bg-surface px-3.5 py-3 text-sm text-ink">
+                    <Icon.Check size={16} className="shrink-0 text-brand" />
+                    {notice}
+                </p>
+            )}
+            {error && (
+                <p role="alert" className={`mt-6 ${AUTH_ERROR}`}>
+                    {error}
+                </p>
+            )}
+
+            <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+                <div>
+                    <label htmlFor="email" className={AUTH_LABEL}>Email</label>
+                    <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        autoComplete="username webauthn"
+                        spellCheck={false}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                        disabled={loading}
+                        className={AUTH_INPUT}
+                    />
+                </div>
+
+                <div>
+                    <div className="mb-2 flex items-baseline justify-between gap-3">
+                        <label htmlFor="password" className="text-sm font-medium text-ink/80">Password</label>
+                        <Link href="/forgot-password" className="text-sm font-medium text-brand underline-offset-4 hover:underline">
+                            Forgot your password?
+                        </Link>
                     </div>
-
-                    {/* Form Card */}
-                    <div className="bg-white border border-line rounded-2xl p-6 md:p-8 shadow-sm shadow-black/[0.03]">
-                        {notice && !error && (
-                            <p role="status" className="mb-5 flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink">
-                                <Icon.Check size={16} className="shrink-0" />
-                                {notice}
-                            </p>
-                        )}
+                    <div className="relative">
+                        <input
+                            id="password"
+                            name="password"
+                            type={showPassword ? 'text' : 'password'}
+                            autoComplete="current-password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                            disabled={loading}
+                            className={`${AUTH_INPUT} pr-12`}
+                        />
                         <button
                             type="button"
-                            onClick={signInWithPasskey}
-                            disabled={loading || passkeyLoading}
-                            className="mb-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-white px-8 py-3.5 font-semibold text-black transition-colors hover:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-50"
+                            onClick={() => setShowPassword((v) => !v)}
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                            aria-pressed={showPassword}
+                            className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-ink/45 transition-colors hover:text-ink"
                         >
-                            {passkeyLoading ? <Icon.Spinner size={17} className="animate-spin" /> : <Icon.Key size={17} />}
-                            {passkeyLoading ? 'Waiting for passkey…' : 'Sign in with passkey'}
+                            {showPassword ? <Icon.EyeSlash size={18} /> : <Icon.Eye size={18} />}
                         </button>
-                        <div className="mb-5 flex items-center gap-3 text-xs text-black/35"><span className="h-px flex-1 bg-line" /><span>or use your password</span><span className="h-px flex-1 bg-line" /></div>
-                        {error && (
-                            <div role="alert" className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-                                <p className="text-red-600 text-sm">{error}</p>
-                            </div>
-                        )}
-
-                        <form onSubmit={handleSubmit} className="space-y-5">
-                            <div>
-                                <label htmlFor="email" className="block text-sm font-medium text-black/80 mb-2">
-                                    Email
-                                </label>
-                                <div className="relative">
-                                    <Icon.Mail size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/30 pointer-events-none" />
-                                    <input
-                                        id="email"
-                                        type="email"
-                                        value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
-                                        placeholder="you@example.com"
-                                        required
-                                        disabled={loading}
-                                        className="w-full pl-10 pr-4 py-3 bg-white border border-line-strong rounded-lg text-black placeholder:text-black/40 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition-all disabled:opacity-50"
-                                    />
-                                </div>
-                            </div>
-
-                            <div>
-                                <label htmlFor="password" className="block text-sm font-medium text-black/80 mb-2">
-                                    Password
-                                </label>
-                                <div className="relative">
-                                    <Icon.Lock size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/30 pointer-events-none" />
-                                    <input
-                                        id="password"
-                                        type="password"
-                                        value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        placeholder="••••••••"
-                                        required
-                                        disabled={loading}
-                                        className="w-full pl-10 pr-4 py-3 bg-white border border-line-strong rounded-lg text-black placeholder:text-black/40 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition-all disabled:opacity-50"
-                                    />
-                                </div>
-                                <div className="flex justify-end mt-1">
-                                    <Link href="/forgot-password" className="text-xs text-black/60 hover:text-black transition-colors">
-                                        Forgot password?
-                                    </Link>
-                                </div>
-                            </div>
-
-                            <button
-                                type="submit"
-                                disabled={loading}
-                                className="w-full px-8 py-3.5 bg-brand text-white rounded-xl font-semibold hover:bg-brand-hover active:scale-[0.99] transition-all disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
-                            >
-                                {loading && <Icon.Spinner size={16} weight="bold" className="animate-spin" />}
-                                {loading ? 'Signing in...' : 'Sign In'}
-                            </button>
-                        </form>
-
-                        <div className="mt-6 border-t border-line pt-5 text-center">
-                            <p className="text-black/60 text-sm">
-                                Don&apos;t have an account?{' '}
-                                <Link
-                                    href={`/register?${new URLSearchParams({ email, next: nextPath }).toString()}`}
-                                    className="text-brand font-semibold hover:underline underline-offset-2"
-                                >
-                                    Create one
-                                </Link>
-                            </p>
-                        </div>
                     </div>
                 </div>
+
+                <button
+                    type="submit"
+                    disabled={busy}
+                    className={AUTH_PRIMARY}
+                >
+                    {loading && <Icon.Spinner size={16} weight="bold" className="animate-spin" />}
+                    {loading ? 'Signing in…' : 'Sign in'}
+                </button>
+            </form>
+
+            <div className="my-6 flex items-center gap-3 text-[13px] text-ink/45">
+                <span className="h-px flex-1 bg-line" />
+                Or sign in with
+                <span className="h-px flex-1 bg-line" />
             </div>
-        </main>
+
+            <button
+                type="button"
+                onClick={signInWithPasskey}
+                disabled={busy}
+                className={AUTH_SECONDARY}
+            >
+                {passkeyLoading ? <Icon.Spinner size={17} className="animate-spin" /> : <Icon.Key size={17} className="text-brand" />}
+                {passkeyLoading ? 'Waiting for passkey…' : 'Passkey'}
+            </button>
+        </AuthShell>
     )
 }

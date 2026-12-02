@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { romagothicbold, geist, geistMono } from "@/lib/fonts";
+import { romagothicbold, geistMono, SATOSHI_STYLESHEET } from "@/lib/fonts";
 import "./globals.css";
 import { AnalyticsConsent } from "@/components/AnalyticsConsent";
 import { sitewideJsonLd } from "@/lib/marketing-seo";
@@ -97,6 +97,9 @@ export default function RootLayout({
     <html lang="en">
       <head>
         <link rel="icon" href="/favicon.ico" />
+        <link rel="preconnect" href="https://api.fontshare.com" />
+        <link rel="preconnect" href="https://cdn.fontshare.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={SATOSHI_STYLESHEET} />
         <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt: Cavos for AI" />
         <script
           type="application/ld+json"
@@ -104,7 +107,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${romagothicbold.variable} ${geist.variable} ${geistMono.variable} antialiased`}
+        className={`${romagothicbold.variable} ${geistMono.variable} antialiased`}
       >
         {children}
         <AnalyticsConsent />
