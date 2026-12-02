@@ -4,7 +4,6 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { NavArt, type Art } from '@/components/nav/NavArt'
-import { MARK_QUARTERS } from '@/components/brand/CavosMark'
 
 /**
  * Header dropdown: a compact popover under the nav, not a full-width panel.
@@ -42,36 +41,48 @@ export interface NavMenuProps {
 }
 
 /**
- * Menu glyphs drawn from the mark itself, so the menu speaks Cavos rather than
- * a stock icon set: the top two quarters open like a book, the halves pull
- * apart into code brackets, the mark sits in a lock as its keyhole. Filled,
- * indigo, on a 24px grid.
+ * Menu glyphs, drawn for these entries rather than taken from a stock set.
+ * One language across all six: a 1.5px ink line on a 24px grid, and a single
+ * indigo detail that marks what the entry is about (the highlighted line in
+ * the docs, the endpoint between the braces, the wallet inside the app).
  */
-const q = (indices: number[], x: number, y: number, h: number, fill: string = 'currentColor', dx = 0) => {
-    const s = h / 1248
-    return indices.map((i) => (
-        <path
-            key={i}
-            d={MARK_QUARTERS[i]}
-            fill={fill}
-            transform={`translate(${x + (i % 2 === 0 ? -dx : dx)} ${y}) scale(${s})`}
-        />
-    ))
-}
+const A = 'var(--color-brand)'
 
 const ICONS: Record<NavIcon, React.ReactNode> = {
-    // An open book: the mark's lower quarters lie open, its gap the spine.
-    docs: <>{q([2, 3], 2, 4 - 671 * (25 / 1248), 25)}<rect x="2" y="3" width="8.6" height="2" rx="1" opacity=".45" /><rect x="13.4" y="3" width="8.6" height="2" rx="1" opacity=".45" /></>,
-    // The mark split down its gap and pulled apart: < >.
-    code: <>{q([0, 1, 2, 3], 5.5, 4, 16, 'currentColor', 3)}</>,
-    // A post: the mark as the author, lines of text after it.
-    updates: <>{q([0, 1, 2, 3], 2, 2.5, 9)}<rect x="12" y="3.5" width="10" height="2.2" rx="1.1" /><rect x="12" y="7.5" width="6.5" height="2.2" rx="1.1" /><rect x="2" y="14.5" width="20" height="2.2" rx="1.1" opacity=".45" /><rect x="2" y="18.8" width="14" height="2.2" rx="1.1" opacity=".45" /></>,
-    // A card holding the mark: the wallet inside the app.
-    wallet: <><rect x="2.5" y="5" width="19" height="14.5" rx="3" fill="none" stroke="currentColor" strokeWidth="1.9" /><rect x="5.5" y="14.6" width="6" height="1.9" rx=".95" />{q([0, 1, 2, 3], 13.3, 7.8, 8.6)}</>,
-    // Cavos next to a ghost of someone else.
-    compare: <>{q([0, 1, 2, 3], 0.8, 5, 14)}<g opacity=".28">{q([0, 1, 2, 3], 12.4, 5, 14)}</g></>,
-    // A lock whose keyhole is the mark.
-    shield: <><path d="M7.5 10.5V8a4.5 4.5 0 0 1 9 0v2.5" fill="none" stroke="currentColor" strokeWidth="2" /><rect x="4" y="10" width="16" height="12" rx="3" />{q([0, 1, 2, 3], 9.15, 12.5, 7, '#fff')}</>,
+    docs: <>
+        <path d="M6 3.75h8.25L18.75 8.25V20.25H6z" />
+        <path d="M14.25 3.75V8.25h4.5" />
+        <path d="M9 12h6.75M9 15h4.5M9 18h5.25" />
+        <path d="M9 12h6.75" stroke={A} />
+    </>,
+    code: <>
+        <path d="M8.25 4.5c-1.66 0-2.25.75-2.25 2.25v2.5c0 1.25-.75 2-2.25 2.75 1.5.75 2.25 1.5 2.25 2.75v2.5c0 1.5.6 2.25 2.25 2.25" />
+        <path d="M15.75 4.5c1.66 0 2.25.75 2.25 2.25v2.5c0 1.25.75 2 2.25 2.75-1.5.75-2.25 1.5-2.25 2.75v2.5c0 1.5-.6 2.25-2.25 2.25" />
+        <circle cx="12" cy="12" r="1.6" fill={A} stroke="none" />
+    </>,
+    updates: <>
+        <rect x="6.75" y="3.75" width="13.5" height="10.5" rx="1.5" />
+        <path d="M3.75 8.25v10.5a1.5 1.5 0 0 0 1.5 1.5h10.5" />
+        <path d="M9.75 7.5h7.5" stroke={A} />
+        <path d="M9.75 10.5h4.5" />
+    </>,
+    wallet: <>
+        <rect x="6.75" y="2.75" width="10.5" height="18.5" rx="2.25" />
+        <path d="M10.5 5.5h3" />
+        <rect x="9" y="11.25" width="6" height="4.5" rx="1" stroke={A} />
+        <path d="M9 13.25h6" stroke={A} />
+    </>,
+    compare: <>
+        <rect x="3.75" y="4.5" width="7" height="15" rx="1.5" />
+        <rect x="13.25" y="4.5" width="7" height="15" rx="1.5" />
+        <path d="m5.75 12 1.6 1.6 1.9-3.2" stroke={A} />
+        <path d="M15.5 12h2.5" />
+    </>,
+    shield: <>
+        <circle cx="8.25" cy="15.75" r="4.5" />
+        <path d="m11.5 12.5 8.25-8.25M16.5 7.5l2.25 2.25M14.25 9.75l1.5 1.5" />
+        <circle cx="8.25" cy="15.75" r="1.1" fill={A} stroke="none" />
+    </>,
 }
 
 const EASE = [0.23, 1, 0.32, 1] as const
@@ -177,7 +188,7 @@ export function NavMenu({ label, links, cards }: NavMenuProps) {
                                 {links.map((item) => (
                                     <li key={item.title}>
                                         <Anchor href={item.href} onClick={close} className="group flex gap-4 rounded-lg p-3.5 transition-colors duration-150 hover:bg-surface">
-                                            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden className="mt-0.5 shrink-0 text-brand">
+                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mt-0.5 shrink-0 text-ink/70 transition-colors duration-150 group-hover:text-ink">
                                                 {ICONS[item.icon]}
                                             </svg>
                                             <span className="min-w-0">

@@ -32,6 +32,7 @@ import {
     WarningCircle,
     Clock,
     Eye,
+    EyeSlash,
     PencilSimple,
     Trash,
     ArrowCounterClockwise,
@@ -111,6 +112,7 @@ export const Icon = {
     Logout: wrap(SignOut),
     External: wrap(ArrowSquareOut),
     Eye: wrap(Eye),
+    EyeSlash: wrap(EyeSlash),
     Menu: wrap(List),
     Close: wrap(X),
 

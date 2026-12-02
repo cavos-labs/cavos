@@ -1,18 +1,20 @@
 import Link from 'next/link'
 import { CavosMark } from '@/components/brand/CavosMark'
-import { FooterMark } from '@/components/FooterMark'
+import { AssemblingMark } from '@/components/brand/AssemblingMark'
 
 /**
  * Site footer.
  *
  * Navigation on white, then an indigo band built from the mark itself: the
- * mark sits large and cropped at the bottom right, and its horizontal gap is
- * carried across the band as a rule that the legal line rests on.
+ * whole mark sits at the right, on the content edge, and its horizontal gap
+ * is carried across the band as a rule: the statement stands on it, the
+ * legal line hangs under it.
  *
- * The band geometry is plain CSS (--band is the band's height). With band height H, the mark is 1.28H tall
- * and hangs 0.38H below the band, so its gap centre lands at 74% of H, and its
- * left edge sits 1.038H (the mark's width) in from the right edge plus the 4%
- * overhang. Change one of these and the rule stops meeting the gap.
+ * The band geometry is plain CSS (--band is the band's height, --edge the
+ * content edge). The mark is 0.78 of the band tall and starts 0.11 down, so
+ * its gap centre lands at exactly half the band, where the rule runs. Its
+ * width is 0.6325 of the band (0.78 × 1012/1248); text beside it is sized
+ * from that. Change one of these and the rule stops meeting the gap.
  */
 
 type FooterLink = { label: string; href: string }
@@ -148,14 +150,14 @@ export function Footer() {
             </div>
 
             {/* On a phone the line and the copy stack above the mark; from md up
-                they sit inside the band, on the rule. */}
+                the line stands on the rule and the legal copy hangs below it. */}
             <div className="relative overflow-hidden bg-brand text-white [--band:220px] [--edge:1.25rem] md:h-[var(--band)] md:[--band:clamp(300px,30vw,420px)] md:[--edge:max(2rem,calc((100%-1280px)/2+2rem))]">
                 <div className="px-5 pt-10 md:contents">
-                    <p className="max-w-[22ch] text-[clamp(1.375rem,2.6vw,2.25rem)] font-medium leading-[1.12] tracking-[-0.025em] text-balance md:absolute md:top-10 md:z-10 md:[left:var(--edge)] md:[width:min(22ch,max(0px,calc(104%-var(--band)*1.038-var(--edge)-1rem)))]">
+                    <p className="max-w-[22ch] text-[clamp(1.375rem,2.6vw,2.25rem)] font-medium leading-[1.12] tracking-[-0.025em] text-balance md:absolute md:top-1/2 md:z-10 md:-translate-y-full md:pb-7 md:[left:var(--edge)] md:[width:min(22ch,max(0px,calc(100%-var(--band)*0.6325-var(--edge)*2-2rem)))]">
                         Device-native smart accounts on Starknet, Solana and Stellar.
                     </p>
 
-                    <div className="mt-6 flex flex-col gap-x-6 gap-y-1.5 text-sm text-white/85 md:absolute md:top-[74%] md:z-10 md:mt-0 md:-translate-y-full md:pb-4 md:pr-6 md:[left:var(--edge)] md:[width:max(0px,calc(104%-var(--band)*1.038-var(--edge)))] lg:flex-row lg:flex-wrap lg:items-baseline">
+                    <div className="mt-6 flex flex-col gap-x-6 gap-y-1.5 text-sm text-white/85 md:absolute md:top-[calc(50%+1.5rem)] md:z-10 md:mt-0 md:[left:var(--edge)] md:[width:max(0px,calc(100%-var(--band)*0.6325-var(--edge)*2-2rem))] lg:flex-row lg:flex-wrap lg:items-baseline">
                         <p>© {new Date().getFullYear()} Cavos Labs. All rights reserved.</p>
                         <a href="https://twitter.com/cavosxyz" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-white hover:underline">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -173,8 +175,8 @@ export function Footer() {
                 </div>
 
                 <div aria-hidden className="relative h-[var(--band)] md:absolute md:inset-0 md:h-auto">
-                    <FooterMark className="absolute right-[-4%] bottom-[calc(var(--band)*-0.38)] h-[calc(var(--band)*1.28)] w-auto text-white" />
-                    <div className="absolute left-0 top-[74%] h-px w-[max(0px,calc(104%-var(--band)*1.038))] bg-white/35" />
+                    <div className="absolute inset-x-0 top-1/2 h-px bg-white/35" />
+                    <AssemblingMark className="absolute top-[calc(var(--band)*0.11)] h-[calc(var(--band)*0.78)] w-auto text-white [right:var(--edge)]" />
                 </div>
             </div>
         </footer>

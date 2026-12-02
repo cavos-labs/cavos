@@ -3,7 +3,7 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { MARK_QUARTERS, MARK_VIEWBOX } from '@/components/brand/CavosMark'
 
-// Each quarter starts pushed out along its own diagonal and settles into
+// The mark, assembling. Each quarter starts pushed out along its own diagonal and settles into
 // place once, the first time the band scrolls into view.
 const OFFSETS = [
     { x: -36, y: -36 },
@@ -12,7 +12,7 @@ const OFFSETS = [
     { x: 36, y: 36 },
 ]
 
-export function FooterMark({ className }: { className?: string }) {
+export function AssemblingMark({ className }: { className?: string }) {
     const reduce = useReducedMotion()
     return (
         <svg
