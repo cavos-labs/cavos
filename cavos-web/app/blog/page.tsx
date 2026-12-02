@@ -301,7 +301,8 @@ export default function BlogIndexPage() {
           Release notes and security write-ups for @cavos/kit, including{' '}
           <Link href="/blog/cavos-kit-0-5-0">our open-source enclave and Kit 0.5.0</Link>
           {', '}<Link href="/blog/cavos-kit-0-5-2">Sign in with Telegram (Kit 0.5.2)</Link>
-          {' '}and <Link href="/blog/cavos-kit-0-6-1">Cavos cannot decrypt recovery backups (Kit 0.6.1)</Link>.
+          {', '}<Link href="/blog/cavos-kit-0-6-1">Cavos cannot decrypt recovery backups (Kit 0.6.1)</Link>
+          {' '}and <Link href="/blog/claude-mythos-security-review">what Claude Mythos 5.2 found in Cavos (Kit 0.7.0)</Link>.
         </p>
         {changelogPosts.length === 0 ? (
           <p className="mt-8 text-black/40 text-sm">No posts yet.</p>
