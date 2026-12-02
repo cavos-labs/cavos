@@ -78,6 +78,7 @@ Cavos (`@cavos/kit`) is a hardware-isolated, non-custodial embedded wallet SDK f
 - [The Cavos enclave is open source (Kit 0.5.0)](https://cavos.xyz/blog/cavos-kit-0-5-0)
 - [Sign in with Telegram (Kit 0.5.2)](https://cavos.xyz/blog/cavos-kit-0-5-2)
 - [Cavos cannot decrypt recovery backups (Kit 0.6.1)](https://cavos.xyz/blog/cavos-kit-0-6-1): a sealed KMS key per enclave release; recovery across releases
+- [What Claude Mythos 5.2 found in Cavos (Kit 0.7.0)](https://cavos.xyz/blog/claude-mythos-security-review): security review findings and fixes in the enclave, vault, SDK and relayer
 
 ## Docs
 
