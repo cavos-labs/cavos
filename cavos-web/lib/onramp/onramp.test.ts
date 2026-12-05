@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { isLiveKey, onrampSessionForm, retrieveOnrampSession, verifyStripeSignature, type OnrampSession } from './stripe';
+import { modeForEnvironment, onrampKey, onrampSessionForm, retrieveOnrampSession, verifyStripeSignature, type OnrampSession } from './stripe';
 import { advances, applySession, type ApplyDeps } from './apply';
 
 const SECRET = 'whsec_test_secret';
@@ -65,18 +65,36 @@ describe('onrampSessionForm', () => {
     });
 });
 
-describe('isLiveKey', () => {
-    it('tells live keys from test keys', () => {
-        assert.equal(isLiveKey('sk_live_abc'), true);
-        assert.equal(isLiveKey('rk_live_abc'), true);
-        assert.equal(isLiveKey('sk_test_abc'), false);
-        assert.equal(isLiveKey(''), null);
+describe('modes', () => {
+    it('runs development on the sandbox and production live', () => {
+        assert.equal(modeForEnvironment('development'), 'test');
+        assert.equal(modeForEnvironment('production'), 'live');
+    });
+
+    it('reads each mode its own keys', () => {
+        const env = {
+            STRIPE_ONRAMP_TEST_SECRET_KEY: 'sk_test_a',
+            STRIPE_ONRAMP_TEST_PUBLISHABLE_KEY: 'pk_test_a',
+            STRIPE_ONRAMP_LIVE_SECRET_KEY: 'rk_live_b',
+            STRIPE_ONRAMP_LIVE_PUBLISHABLE_KEY: 'pk_live_b',
+        };
+        assert.equal(onrampKey('secret', 'test', env), 'sk_test_a');
+        assert.equal(onrampKey('publishable', 'test', env), 'pk_test_a');
+        assert.equal(onrampKey('secret', 'live', env), 'rk_live_b');
+        assert.equal(onrampKey('publishable', 'live', env), 'pk_live_b');
+    });
+
+    it('refuses a key filed under the other mode', () => {
+        const env = { STRIPE_ONRAMP_TEST_SECRET_KEY: 'sk_live_x', STRIPE_ONRAMP_LIVE_PUBLISHABLE_KEY: 'pk_test_x' };
+        assert.equal(onrampKey('secret', 'test', env), null);
+        assert.equal(onrampKey('publishable', 'live', env), null);
+        assert.equal(onrampKey('secret', 'live', env), null);
     });
 });
 
 describe('retrieveOnrampSession', () => {
     it('refuses ids that are not onramp session ids', async () => {
-        await assert.rejects(retrieveOnrampSession('../customers'), { code: 'invalid_id' });
+        await assert.rejects(retrieveOnrampSession('test', '../customers'), { code: 'invalid_id' });
     });
 });
 
@@ -103,6 +121,7 @@ describe('applySession', () => {
             id: 'cos_123',
             livemode: false,
             status,
+            client_secret: 'cos_123_secret_x',
             redirect_url: null,
             metadata: { cavos_onramp_id: ROW_ID },
             transaction_details: {
@@ -160,6 +179,13 @@ describe('applySession', () => {
     it('sends no event for initialized', async () => {
         const { d, events } = deps('creating');
         await applySession(d, session('initialized'));
+        assert.equal(events.length, 0);
+    });
+
+    it('ignores a live session for a test-network row', async () => {
+        const { d, updates, events } = deps('initialized');
+        assert.equal(await applySession(d, { ...session('fulfillment_complete'), livemode: true }), 'ignored');
+        assert.equal(updates.length, 0);
         assert.equal(events.length, 0);
     });
 

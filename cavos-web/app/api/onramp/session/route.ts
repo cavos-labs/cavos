@@ -3,8 +3,15 @@
  *
  * Body: { app_id, environment?, network }. Auth: Authorization: Bearer <id_token>,
  * as for /api/wallets. The destination is the caller's registered wallet, never
- * an address from the request. Returns the URL of Stripe's hosted onramp for
- * this session; Stripe is merchant of record and the buyer pays its fees.
+ * an address from the request. Stripe is merchant of record and the buyer pays
+ * its fees.
+ *
+ * The app's environment picks the mode: development runs on Stripe's sandbox
+ * (devnet and testnet only), production moves real money (mainnets only).
+ *
+ * Returns what Stripe's embedded widget needs (the session's client secret and
+ * the publishable key of its mode), plus the hosted page URL for clients that
+ * cannot embed it.
  */
 
 import { NextResponse } from 'next/server';
@@ -16,7 +23,8 @@ import { authorizeEndUser } from '@/lib/endUsers/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import {
     createOnrampSession,
-    isLiveKey,
+    modeForEnvironment,
+    onrampKey,
     ONRAMP_NETWORKS,
     OnrampError,
     UNAVAILABLE_CODES,
@@ -41,9 +49,13 @@ export async function POST(request: Request) {
         const owner = await authorizeEndUser(request, logger, body);
         if (owner instanceof NextResponse) return owner;
 
-        const live = isLiveKey();
-        if (live === null) return ApiResponse.error('onramp_unavailable', 503);
-        if (live !== target.live) return ApiResponse.error('onramp_network_unavailable', 422);
+        const mode = modeForEnvironment(owner.environmentKind);
+        if (mode !== target.mode) return ApiResponse.error('onramp_network_unavailable', 422);
+        const publishableKey = onrampKey('publishable', mode);
+        if (!onrampKey('secret', mode) || !publishableKey) {
+            logger.error('Stripe onramp keys missing', { mode });
+            return ApiResponse.error('onramp_unavailable', 503);
+        }
 
         const admin = createAdminClient();
         const { data: app, error: appError } = await admin
@@ -55,9 +67,9 @@ export async function POST(request: Request) {
             logger.error('Database error', appError);
             return ApiResponse.serverError('Failed to start onramp');
         }
-        // Test keys move no real money, so every app may try the sandbox;
-        // live purchases need Cavos to enable the app.
-        if (live && !app.onramp_enabled) return ApiResponse.error('onramp_disabled', 403);
+        // The sandbox moves no real money, so every app may try it; live
+        // purchases need Cavos to enable the app.
+        if (mode === 'live' && !app.onramp_enabled) return ApiResponse.error('onramp_disabled', 403);
 
         const { data: wallet, error: walletError } = await admin
             .from('wallets')
@@ -91,7 +103,7 @@ export async function POST(request: Request) {
 
         let session;
         try {
-            session = await createOnrampSession({
+            session = await createOnrampSession(mode, {
                 network: target.stripe,
                 address: wallet.address,
                 customerIp: ip === 'unknown' ? null : ip,
@@ -117,8 +129,12 @@ export async function POST(request: Request) {
             return ApiResponse.error('onramp_unavailable', 502);
         }
 
-        if (!session.redirect_url) {
-            logger.error('Stripe onramp session has no redirect_url', { session: session.id });
+        if (!session.client_secret || session.livemode !== (mode === 'live')) {
+            logger.error('Unexpected Stripe onramp session', { session: session.id, livemode: session.livemode });
+            await admin
+                .from('onramp_sessions')
+                .update({ status: 'failed', updated_at: new Date().toISOString() })
+                .eq('id', row.id);
             return ApiResponse.error('onramp_unavailable', 502);
         }
 
@@ -135,8 +151,15 @@ export async function POST(request: Request) {
             .eq('status', 'creating');
 
         logger.complete(true);
-        // The URL opens this session for anyone who holds it: return it, never log it.
-        return ApiResponse.success({ onramp_id: row.id, url: session.redirect_url });
+        // The client secret and URL open this session for anyone who holds
+        // them: return them, never log them.
+        return ApiResponse.success({
+            onramp_id: row.id,
+            mode,
+            client_secret: session.client_secret,
+            publishable_key: publishableKey,
+            url: session.redirect_url,
+        });
     } catch (error) {
         logger.error('Unexpected error', error);
         return ApiResponse.serverError();

@@ -1,6 +1,9 @@
 /**
  * POST /api/onramp/webhook  Stripe endpoint for `crypto.onramp_session.updated`.
  *
+ * Stripe's sandbox and live mode each have an endpoint here with its own secret;
+ * the secret that verifies a delivery says which mode's key reads it back.
+ *
  * The event body is only a trigger: the session is read back from Stripe before
  * anything is written, since deliveries can arrive late, twice or out of order.
  */
@@ -9,20 +12,22 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { recordCavosEvent } from '@/lib/operations/events';
 import { applySession, type ApplyDeps } from '@/lib/onramp/apply';
-import { retrieveOnrampSession, verifyStripeSignature } from '@/lib/onramp/stripe';
+import { retrieveOnrampSession, verifyStripeSignature, type OnrampMode } from '@/lib/onramp/stripe';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: Request) {
-    const secret = process.env.STRIPE_ONRAMP_WEBHOOK_SECRET;
-    if (!secret) return new NextResponse('not configured', { status: 503 });
+    const secrets = (['live', 'test'] as const)
+        .map((mode) => ({ mode, secret: process.env[`STRIPE_ONRAMP_${mode.toUpperCase()}_WEBHOOK_SECRET`] }))
+        .filter((s): s is { mode: OnrampMode; secret: string } => !!s.secret);
+    if (secrets.length === 0) return new NextResponse('not configured', { status: 503 });
 
     const raw = await request.text();
-    if (!verifyStripeSignature(raw, request.headers.get('stripe-signature'), secret)) {
-        return new NextResponse('invalid signature', { status: 400 });
-    }
+    const signature = request.headers.get('stripe-signature');
+    const mode = secrets.find((s) => verifyStripeSignature(raw, signature, s.secret))?.mode;
+    if (!mode) return new NextResponse('invalid signature', { status: 400 });
 
-    let event: { id?: unknown; type?: unknown; data?: { object?: { id?: unknown } } };
+    let event: { id?: unknown; type?: unknown; livemode?: unknown; data?: { object?: { id?: unknown } } };
     try {
         event = JSON.parse(raw);
     } catch {
@@ -32,6 +37,7 @@ export async function POST(request: Request) {
     const eventId = typeof event.id === 'string' ? event.id : null;
     const sessionId = typeof event.data?.object?.id === 'string' ? event.data.object.id : null;
     if (!eventId || !sessionId) return new NextResponse('invalid event', { status: 400 });
+    if (event.livemode !== (mode === 'live')) return new NextResponse('mode mismatch', { status: 400 });
 
     const admin = createAdminClient();
     const { error: seen } = await admin.from('stripe_webhook_events').insert({ id: eventId });
@@ -59,7 +65,7 @@ export async function POST(request: Request) {
     };
 
     try {
-        await applySession(deps, await retrieveOnrampSession(sessionId));
+        await applySession(deps, await retrieveOnrampSession(mode, sessionId));
     } catch (error) {
         console.error('[onramp-webhook] apply failed', {
             event: eventId,

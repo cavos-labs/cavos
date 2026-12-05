@@ -4,7 +4,7 @@
  * so the row only ever moves forward.
  */
 
-import type { OnrampSession } from './stripe';
+import { ONRAMP_NETWORKS, type OnrampSession } from './stripe';
 
 const RANK: Record<string, number> = {
     creating: 0,
@@ -61,6 +61,8 @@ export async function applySession(deps: ApplyDeps, s: OnrampSession): Promise<'
 
     const row = await deps.loadRow(id);
     if (!row) return 'ignored';
+    // A row's network fixes its mode: a sandbox session never touches a mainnet row.
+    if (s.livemode !== (ONRAMP_NETWORKS[row.network]?.mode === 'live')) return 'ignored';
     if (!advances(row.status, s.status)) return 'ignored';
 
     const t = s.transaction_details ?? ({} as OnrampSession['transaction_details']);
