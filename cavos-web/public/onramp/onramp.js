@@ -17,7 +17,9 @@
   "use strict";
 
   var SOURCE = "cavos-onramp";
-  var SCRIPT = "https://crypto-js.stripe.com/crypto-onramp-outer.js";
+  // The onramp script needs Stripe.js on the page first; both load from Stripe.
+  var STRIPE_JS = "https://js.stripe.com/endive/stripe.js";
+  var ONRAMP_JS = "https://crypto-js.stripe.com/crypto-onramp-outer.js";
   var CLIENT_SECRET = /^cos_[A-Za-z0-9]+_secret_[A-Za-z0-9]+$/;
   var PUBLISHABLE_KEY = /^pk_(test|live)_[A-Za-z0-9]+$/;
 
@@ -35,19 +37,33 @@
     tell({ type: "error", code: code });
   }
 
-  function loadStripeOnramp() {
+  function loadScript(src, ready) {
     return new Promise(function (resolve, reject) {
-      if (window.StripeOnramp) return resolve(window.StripeOnramp);
+      if (ready()) return resolve();
       var script = document.createElement("script");
-      script.src = SCRIPT;
+      script.src = src;
       script.onload = function () {
-        window.StripeOnramp ? resolve(window.StripeOnramp) : reject(new Error("StripeOnramp missing"));
+        ready() ? resolve() : reject(new Error(src + " did not load"));
       };
       script.onerror = function () {
-        reject(new Error("could not load Stripe"));
+        reject(new Error(src + " did not load"));
       };
       document.head.appendChild(script);
     });
+  }
+
+  function loadStripeOnramp() {
+    return loadScript(STRIPE_JS, function () {
+      return !!window.Stripe;
+    })
+      .then(function () {
+        return loadScript(ONRAMP_JS, function () {
+          return !!window.StripeOnramp;
+        });
+      })
+      .then(function () {
+        return window.StripeOnramp;
+      });
   }
 
   function start(data) {
