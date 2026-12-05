@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { modeForEnvironment, onrampKey, onrampSessionForm, retrieveOnrampSession, verifyStripeSignature, type OnrampSession } from './stripe';
+import { ONRAMP_NETWORKS, onrampKey, onrampSessionForm, retrieveOnrampSession, verifyStripeSignature, type OnrampSession } from './stripe';
 import { advances, applySession, type ApplyDeps } from './apply';
 
 const SECRET = 'whsec_test_secret';
@@ -66,9 +66,11 @@ describe('onrampSessionForm', () => {
 });
 
 describe('modes', () => {
-    it('runs development on the sandbox and production live', () => {
-        assert.equal(modeForEnvironment('development'), 'test');
-        assert.equal(modeForEnvironment('production'), 'live');
+    it('runs test networks on the sandbox and mainnets live', () => {
+        assert.equal(ONRAMP_NETWORKS['solana-devnet'].mode, 'test');
+        assert.equal(ONRAMP_NETWORKS['stellar-testnet'].mode, 'test');
+        assert.equal(ONRAMP_NETWORKS['solana-mainnet'].mode, 'live');
+        assert.equal(ONRAMP_NETWORKS['stellar-mainnet'].mode, 'live');
     });
 
     it('reads each mode its own keys', () => {

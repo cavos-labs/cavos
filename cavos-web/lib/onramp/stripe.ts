@@ -35,10 +35,6 @@ export const ONRAMP_NETWORKS: Record<string, { stripe: StripeNetwork; mode: Onra
     'stellar-testnet': { stripe: 'stellar', mode: 'test' },
 };
 
-/** A development environment runs on Stripe's sandbox; production moves real money. */
-export function modeForEnvironment(kind: 'development' | 'production'): OnrampMode {
-    return kind === 'production' ? 'live' : 'test';
-}
 
 export interface OnrampSession {
     id: string;
