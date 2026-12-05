@@ -10,8 +10,9 @@
  * mainnets move real money.
  *
  * Returns what Stripe's embedded widget needs (the session's client secret and
- * the publishable key of its mode), plus the hosted page URL for clients that
- * cannot embed it.
+ * the publishable key of its mode), whether the calling page may embed it
+ * (`embed`: Stripe renders it only on allowlisted domains, at the top level),
+ * and the hosted page URL for pages that may not.
  */
 
 import { NextResponse } from 'next/server';
@@ -23,6 +24,7 @@ import { authorizeEndUser } from '@/lib/endUsers/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import {
     createOnrampSession,
+    embeddableOrigin,
     onrampKey,
     ONRAMP_NETWORKS,
     OnrampError,
@@ -156,6 +158,7 @@ export async function POST(request: Request) {
             mode,
             client_secret: session.client_secret,
             publishable_key: publishableKey,
+            embed: embeddableOrigin(request.headers.get('origin')),
             url: session.redirect_url,
         });
     } catch (error) {

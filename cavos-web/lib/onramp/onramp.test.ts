@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { ONRAMP_NETWORKS, onrampKey, onrampSessionForm, retrieveOnrampSession, verifyStripeSignature, type OnrampSession } from './stripe';
+import { embeddableOrigin, ONRAMP_NETWORKS, onrampKey, onrampSessionForm, retrieveOnrampSession, verifyStripeSignature, type OnrampSession } from './stripe';
 import { advances, applySession, type ApplyDeps } from './apply';
 
 const SECRET = 'whsec_test_secret';
@@ -91,6 +91,26 @@ describe('modes', () => {
         assert.equal(onrampKey('secret', 'test', env), null);
         assert.equal(onrampKey('publishable', 'live', env), null);
         assert.equal(onrampKey('secret', 'live', env), null);
+    });
+});
+
+describe('embeddableOrigin', () => {
+    const env = { STRIPE_ONRAMP_EMBED_HOSTS: 'app.example.com, Shop.Example.org' };
+
+    it('embeds on localhost and on listed https hosts', () => {
+        assert.equal(embeddableOrigin('http://localhost:3000', env), true);
+        assert.equal(embeddableOrigin('https://app.example.com', env), true);
+        assert.equal(embeddableOrigin('https://shop.example.org', env), true);
+    });
+
+    it('does not embed elsewhere', () => {
+        assert.equal(embeddableOrigin('https://example.com', env), false);
+        assert.equal(embeddableOrigin('https://evil-app.example.com', env), false);
+        assert.equal(embeddableOrigin('http://app.example.com', env), false);
+        assert.equal(embeddableOrigin('http://127.0.0.1:3000', env), false);
+        assert.equal(embeddableOrigin(null, env), false);
+        assert.equal(embeddableOrigin('null', env), false);
+        assert.equal(embeddableOrigin('https://app.example.com', {}), false);
     });
 });
 

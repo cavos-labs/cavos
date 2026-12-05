@@ -90,6 +90,32 @@ export function onrampKey(
     return key && KEY_PATTERN[kind][mode].test(key) ? key : null;
 }
 
+/**
+ * Whether Stripe will render its embedded widget on the page at `origin`.
+ * Stripe only renders it at the top level of a domain on the onramp allowlist
+ * (Stripe dashboard > Crypto onramp), which always includes localhost.
+ * STRIPE_ONRAMP_EMBED_HOSTS mirrors that list: comma-separated hostnames.
+ */
+export function embeddableOrigin(
+    origin: string | null,
+    env: Record<string, string | undefined> = process.env,
+): boolean {
+    if (!origin) return false;
+    let url: URL;
+    try {
+        url = new URL(origin);
+    } catch {
+        return false;
+    }
+    if (url.hostname === 'localhost') return true;
+    if (url.protocol !== 'https:') return false;
+    const hosts = (env.STRIPE_ONRAMP_EMBED_HOSTS ?? '')
+        .split(',')
+        .map((h) => h.trim().toLowerCase())
+        .filter(Boolean);
+    return hosts.includes(url.hostname.toLowerCase());
+}
+
 function secretKey(mode: OnrampMode): string {
     const key = onrampKey('secret', mode);
     if (!key) throw new OnrampError('not_configured', 503, `no ${mode} onramp key`);
