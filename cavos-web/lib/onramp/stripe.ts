@@ -13,6 +13,9 @@ const BASE = 'https://api.stripe.com/v1/crypto/onramp_sessions';
 const STRIPE_VERSION = '2026-11-18.endive';
 
 export type StripeNetwork = 'solana' | 'stellar';
+
+/** Stripe sandbox ('test') or live money ('live'). */
+export type OnrampMode = 'test' | 'live';
 export type OnrampStatus =
     | 'initialized'
     | 'requires_payment'
@@ -21,21 +24,28 @@ export type OnrampStatus =
     | 'rejected';
 
 /**
- * Cavos networks the onramp serves. A live key only serves mainnets and a test
- * key only test networks: an address is the same on every cluster, so a live
- * session for a devnet wallet would deliver real USDC.
+ * Cavos networks the onramp serves, and the only mode each may use. Live keys
+ * serve mainnets and test keys test networks: an address is the same on every
+ * cluster, so a live session for a devnet wallet would deliver real USDC.
  */
-export const ONRAMP_NETWORKS: Record<string, { stripe: StripeNetwork; live: boolean }> = {
-    'solana-mainnet': { stripe: 'solana', live: true },
-    'solana-devnet': { stripe: 'solana', live: false },
-    'stellar-mainnet': { stripe: 'stellar', live: true },
-    'stellar-testnet': { stripe: 'stellar', live: false },
+export const ONRAMP_NETWORKS: Record<string, { stripe: StripeNetwork; mode: OnrampMode }> = {
+    'solana-mainnet': { stripe: 'solana', mode: 'live' },
+    'solana-devnet': { stripe: 'solana', mode: 'test' },
+    'stellar-mainnet': { stripe: 'stellar', mode: 'live' },
+    'stellar-testnet': { stripe: 'stellar', mode: 'test' },
 };
+
+/** A development environment runs on Stripe's sandbox; production moves real money. */
+export function modeForEnvironment(kind: 'development' | 'production'): OnrampMode {
+    return kind === 'production' ? 'live' : 'test';
+}
 
 export interface OnrampSession {
     id: string;
     livemode: boolean;
     status: OnrampStatus;
+    /** Opens this session in Stripe's widget; a bearer secret for the session. */
+    client_secret: string;
     redirect_url: string | null;
     metadata: Record<string, string>;
     transaction_details: {
@@ -66,23 +76,40 @@ export const UNAVAILABLE_CODES = new Set([
     'crypto_onramp_unsupportable_customer',
 ]);
 
-function secretKey(): string {
-    const key = process.env.STRIPE_ONRAMP_SECRET_KEY;
-    if (!key) throw new Error('STRIPE_ONRAMP_SECRET_KEY is not set');
+const KEY_PATTERN: Record<'secret' | 'publishable', Record<OnrampMode, RegExp>> = {
+    secret: { test: /^(sk|rk)_test_/, live: /^(sk|rk)_live_/ },
+    publishable: { test: /^pk_test_/, live: /^pk_live_/ },
+};
+
+/**
+ * The configured key for a mode, or null when it is missing or belongs to the
+ * other mode: a live key under the test name must never be used as a test one.
+ */
+export function onrampKey(
+    kind: 'secret' | 'publishable',
+    mode: OnrampMode,
+    env: Record<string, string | undefined> = process.env,
+): string | null {
+    const key = env[`STRIPE_ONRAMP_${mode.toUpperCase()}_${kind.toUpperCase()}_KEY`];
+    return key && KEY_PATTERN[kind][mode].test(key) ? key : null;
+}
+
+function secretKey(mode: OnrampMode): string {
+    const key = onrampKey('secret', mode);
+    if (!key) throw new OnrampError('not_configured', 503, `no ${mode} onramp key`);
     return key;
 }
 
-/** Whether the configured key is a live one; null when none is configured. */
-export function isLiveKey(key = process.env.STRIPE_ONRAMP_SECRET_KEY): boolean | null {
-    if (!key) return null;
-    return /^(sk|rk)_live_/.test(key);
-}
-
-async function call(path: string, method: 'GET' | 'POST', form?: URLSearchParams): Promise<OnrampSession> {
+async function call(
+    mode: OnrampMode,
+    path: string,
+    method: 'GET' | 'POST',
+    form?: URLSearchParams,
+): Promise<OnrampSession> {
     const res = await fetch(`${BASE}${path}`, {
         method,
         headers: {
-            Authorization: `Bearer ${secretKey()}`,
+            Authorization: `Bearer ${secretKey(mode)}`,
             'Stripe-Version': STRIPE_VERSION,
             ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
         },
@@ -119,15 +146,18 @@ export function onrampSessionForm(p: {
     return f;
 }
 
-export function createOnrampSession(p: Parameters<typeof onrampSessionForm>[0]): Promise<OnrampSession> {
-    return call('', 'POST', onrampSessionForm(p));
+export function createOnrampSession(
+    mode: OnrampMode,
+    p: Parameters<typeof onrampSessionForm>[0],
+): Promise<OnrampSession> {
+    return call(mode, '', 'POST', onrampSessionForm(p));
 }
 
-export function retrieveOnrampSession(id: string): Promise<OnrampSession> {
+export function retrieveOnrampSession(mode: OnrampMode, id: string): Promise<OnrampSession> {
     if (!/^cos_[A-Za-z0-9]+$/.test(id)) {
         return Promise.reject(new OnrampError('invalid_id', 400, 'invalid onramp session id'));
     }
-    return call(`/${id}`, 'GET');
+    return call(mode, `/${id}`, 'GET');
 }
 
 /**

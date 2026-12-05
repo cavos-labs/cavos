@@ -9,6 +9,7 @@ import type { ApiLogger } from '@/lib/api/logger';
 export interface EndUser {
     appId: string;
     environmentId: string;
+    environmentKind: 'development' | 'production';
     sub: string;
     user: VerifiedUser;
 }
@@ -28,10 +29,18 @@ export async function authorizeEndUser(
         logger,
         typeof environment === 'string' ? environment : null,
     );
-    if (!valid || !app || !resolved?.environmentId) return ApiResponse.unauthorized('Invalid App ID');
+    if (!valid || !app || !resolved?.environmentId || !resolved.environmentKind) {
+        return ApiResponse.unauthorized('Invalid App ID');
+    }
     const user = await verifyTokenForApp(request, appId, typeof environment === 'string' ? environment : null);
     if (!user || !isUserOfApp(user, user.sub, app.id)) return ApiResponse.unauthorized('Invalid user token');
-    return { appId: app.id, environmentId: resolved.environmentId, sub: user.sub, user };
+    return {
+        appId: app.id,
+        environmentId: resolved.environmentId,
+        environmentKind: resolved.environmentKind,
+        sub: user.sub,
+        user,
+    };
 }
 
 /** Whether Cavos currently holds the user's sealed recovery copy. */
