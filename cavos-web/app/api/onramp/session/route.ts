@@ -55,7 +55,9 @@ export async function POST(request: Request) {
             logger.error('Database error', appError);
             return ApiResponse.serverError('Failed to start onramp');
         }
-        if (!app.onramp_enabled) return ApiResponse.error('onramp_disabled', 403);
+        // Test keys move no real money, so every app may try the sandbox;
+        // live purchases need Cavos to enable the app.
+        if (live && !app.onramp_enabled) return ApiResponse.error('onramp_disabled', 403);
 
         const { data: wallet, error: walletError } = await admin
             .from('wallets')

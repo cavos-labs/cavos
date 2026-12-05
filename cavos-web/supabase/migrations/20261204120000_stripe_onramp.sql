@@ -1,4 +1,4 @@
--- Card deposits through Stripe's crypto onramp. Off for every app until Cavos enables it.
+-- Card deposits through Stripe's crypto onramp. Live purchases are off for every app until Cavos enables it.
 ALTER TABLE public.apps
   ADD COLUMN IF NOT EXISTS onramp_enabled BOOLEAN NOT NULL DEFAULT false;
 
