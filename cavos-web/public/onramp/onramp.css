@@ -1,9 +1,0 @@
-html, body { margin: 0; min-height: 100%; background: #fff; }
-#spinner {
-  width: 28px; height: 28px; margin: 120px auto;
-  border: 3px solid #e5e5ea; border-top-color: #4f46e5; border-radius: 50%;
-  animation: spin .8s linear infinite;
-}
-body.ready #spinner { display: none; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { #spinner { animation-duration: 2.4s; } }

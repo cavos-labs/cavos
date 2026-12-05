@@ -25,7 +25,6 @@ const nextConfig: NextConfig = {
       { source: '/sign', destination: '/api/stellar/sep10/sign' },
       { source: '/vault', destination: '/vault/index.html' },
       { source: '/vault/confirm', destination: '/vault/confirm.html' },
-      { source: '/onramp', destination: '/onramp/index.html' },
     ];
   },
   async headers() {
@@ -55,20 +54,6 @@ const nextConfig: NextConfig = {
           {
             key: "Content-Security-Policy",
             value: "default-src 'none'; script-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-          },
-        ],
-      },
-      {
-        // Stripe's onramp widget, framed by @cavos/kit inside any app's modal.
-        // The widget runs in Stripe's own frames; this page only loads it.
-        source: "/onramp/:page(index.html)?",
-        headers: [
-          { key: "X-Robots-Tag", value: "noindex, nofollow" },
-          { key: "Referrer-Policy", value: "no-referrer" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          {
-            key: "Content-Security-Policy",
-            value: "default-src 'none'; script-src 'self' https://crypto-js.stripe.com https://js.stripe.com https://*.js.stripe.com; style-src 'self' 'unsafe-inline'; frame-src https://*.stripe.com https://*.link.com; connect-src https://*.stripe.com; img-src 'self' data: https://*.stripe.com; base-uri 'none'; form-action 'none'; frame-ancestors *",
           },
         ],
       },

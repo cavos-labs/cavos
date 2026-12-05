@@ -8,8 +8,6 @@ export async function middleware(request: NextRequest) {
     return isVaultPath ? NextResponse.next() : new NextResponse(null, { status: 404 })
   }
   if (isVaultPath) return NextResponse.next()
-  // The onramp page is framed by other sites and needs no Cavos session.
-  if (pathname === '/onramp' || pathname.startsWith('/onramp/')) return NextResponse.next()
 
   // Metadata files must not pass through the auth session refresh. Next.js
   // documents that matching sitemap.xml / robots.txt in middleware can 500
