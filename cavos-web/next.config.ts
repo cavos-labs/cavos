@@ -68,7 +68,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           {
             key: "Content-Security-Policy",
-            value: "default-src 'none'; script-src 'self' https://crypto-js.stripe.com https://js.stripe.com; style-src 'self' 'unsafe-inline'; frame-src https://*.stripe.com https://*.link.com; connect-src https://*.stripe.com; img-src 'self' data: https://*.stripe.com; base-uri 'none'; form-action 'none'; frame-ancestors *",
+            value: "default-src 'none'; script-src 'self' https://crypto-js.stripe.com https://js.stripe.com https://*.js.stripe.com; style-src 'self' 'unsafe-inline'; frame-src https://*.stripe.com https://*.link.com; connect-src https://*.stripe.com; img-src 'self' data: https://*.stripe.com; base-uri 'none'; form-action 'none'; frame-ancestors *",
           },
         ],
       },
