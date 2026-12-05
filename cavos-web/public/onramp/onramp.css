@@ -1,0 +1,15 @@
+html, body { margin: 0; min-height: 100%; background: #fff; color: #111; }
+body { font-family: "Satoshi", sans-serif; }
+body.dark { background: #111; color: #fff; }
+#spinner {
+  width: 28px; height: 28px; margin: 120px auto;
+  border: 3px solid #e5e5ea; border-top-color: #402aff; border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+body.ready #spinner { display: none; }
+#notice {
+  max-width: 320px; margin: 120px auto; padding: 0 24px;
+  font-size: 16px; line-height: 1.5; text-align: center;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #spinner { animation-duration: 2.4s; } }

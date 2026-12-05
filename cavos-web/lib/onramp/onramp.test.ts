@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { embeddableOrigin, ONRAMP_NETWORKS, onrampKey, onrampSessionForm, retrieveOnrampSession, verifyStripeSignature, type OnrampSession } from './stripe';
+import { embeddableOrigin, ONRAMP_NETWORKS, onrampKey, onrampPageUrl, onrampSessionForm, retrieveOnrampSession, verifyStripeSignature, type OnrampSession } from './stripe';
 import { advances, applySession, type ApplyDeps } from './apply';
 
 const SECRET = 'whsec_test_secret';
@@ -111,6 +111,13 @@ describe('embeddableOrigin', () => {
         assert.equal(embeddableOrigin(null, env), false);
         assert.equal(embeddableOrigin('null', env), false);
         assert.equal(embeddableOrigin('https://app.example.com', {}), false);
+    });
+});
+
+describe('onrampPageUrl', () => {
+    it('is /onramp on the host the request reached', () => {
+        assert.equal(onrampPageUrl('https://cavos.xyz/api/onramp/session'), 'https://cavos.xyz/onramp');
+        assert.equal(onrampPageUrl('http://localhost:3003/api/onramp/session?x=1'), 'http://localhost:3003/onramp');
     });
 });
 

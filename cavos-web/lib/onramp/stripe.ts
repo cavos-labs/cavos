@@ -116,6 +116,15 @@ export function embeddableOrigin(
     return hosts.includes(url.hostname.toLowerCase());
 }
 
+/**
+ * The Cavos page that mounts Stripe's widget in a window of its own, for apps
+ * that cannot embed it. It is served by this deployment, so it is on the
+ * allowlist wherever the deployment's own host is.
+ */
+export function onrampPageUrl(requestUrl: string): string {
+    return new URL('/onramp', requestUrl).href;
+}
+
 function secretKey(mode: OnrampMode): string {
     const key = onrampKey('secret', mode);
     if (!key) throw new OnrampError('not_configured', 503, `no ${mode} onramp key`);

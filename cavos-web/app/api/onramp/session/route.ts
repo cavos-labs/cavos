@@ -12,7 +12,8 @@
  * Returns what Stripe's embedded widget needs (the session's client secret and
  * the publishable key of its mode), whether the calling page may embed it
  * (`embed`: Stripe renders it only on allowlisted domains, at the top level),
- * and the hosted page URL for pages that may not.
+ * and, for pages that may not, the Cavos page that mounts it in a window
+ * (`page_url`) and Stripe's own hosted page (`url`).
  */
 
 import { NextResponse } from 'next/server';
@@ -26,6 +27,7 @@ import {
     createOnrampSession,
     embeddableOrigin,
     onrampKey,
+    onrampPageUrl,
     ONRAMP_NETWORKS,
     OnrampError,
     UNAVAILABLE_CODES,
@@ -159,6 +161,7 @@ export async function POST(request: Request) {
             client_secret: session.client_secret,
             publishable_key: publishableKey,
             embed: embeddableOrigin(request.headers.get('origin')),
+            page_url: onrampPageUrl(request.url),
             url: session.redirect_url,
         });
     } catch (error) {
