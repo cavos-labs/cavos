@@ -6,8 +6,8 @@
  * an address from the request. Stripe is merchant of record and the buyer pays
  * its fees.
  *
- * The app's environment picks the mode: development runs on Stripe's sandbox
- * (devnet and testnet only), production moves real money (mainnets only).
+ * The network picks the mode: devnet and testnet run on Stripe's sandbox,
+ * mainnets move real money.
  *
  * Returns what Stripe's embedded widget needs (the session's client secret and
  * the publishable key of its mode), plus the hosted page URL for clients that
@@ -23,7 +23,6 @@ import { authorizeEndUser } from '@/lib/endUsers/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import {
     createOnrampSession,
-    modeForEnvironment,
     onrampKey,
     ONRAMP_NETWORKS,
     OnrampError,
@@ -49,8 +48,7 @@ export async function POST(request: Request) {
         const owner = await authorizeEndUser(request, logger, body);
         if (owner instanceof NextResponse) return owner;
 
-        const mode = modeForEnvironment(owner.environmentKind);
-        if (mode !== target.mode) return ApiResponse.error('onramp_network_unavailable', 422);
+        const mode = target.mode;
         const publishableKey = onrampKey('publishable', mode);
         if (!onrampKey('secret', mode) || !publishableKey) {
             logger.error('Stripe onramp keys missing', { mode });
