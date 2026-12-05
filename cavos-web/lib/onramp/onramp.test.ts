@@ -1,0 +1,174 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+import { isLiveKey, onrampSessionForm, retrieveOnrampSession, verifyStripeSignature, type OnrampSession } from './stripe';
+import { advances, applySession, type ApplyDeps } from './apply';
+
+const SECRET = 'whsec_test_secret';
+
+function sign(body: string, t: number, secret = SECRET) {
+    return createHmac('sha256', secret).update(`${t}.${body}`).digest('hex');
+}
+
+describe('verifyStripeSignature', () => {
+    const body = '{"id":"evt_1"}';
+    const now = 1_800_000_000;
+
+    it('accepts a valid signature', () => {
+        assert.equal(verifyStripeSignature(body, `t=${now},v1=${sign(body, now)}`, SECRET, now), true);
+    });
+
+    it('accepts when any v1 matches (secret rotation)', () => {
+        const header = `t=${now},v1=${sign(body, now, 'whsec_old')},v1=${sign(body, now)}`;
+        assert.equal(verifyStripeSignature(body, header, SECRET, now), true);
+    });
+
+    it('rejects a tampered body', () => {
+        assert.equal(verifyStripeSignature(body + ' ', `t=${now},v1=${sign(body, now)}`, SECRET, now), false);
+    });
+
+    it('rejects another secret', () => {
+        assert.equal(verifyStripeSignature(body, `t=${now},v1=${sign(body, now, 'whsec_x')}`, SECRET, now), false);
+    });
+
+    it('rejects a stale timestamp', () => {
+        const t = now - 301;
+        assert.equal(verifyStripeSignature(body, `t=${t},v1=${sign(body, t)}`, SECRET, now), false);
+    });
+
+    it('rejects missing or malformed headers', () => {
+        assert.equal(verifyStripeSignature(body, null, SECRET, now), false);
+        assert.equal(verifyStripeSignature(body, `v1=${sign(body, now)}`, SECRET, now), false);
+        assert.equal(verifyStripeSignature(body, `t=${now},v0=${sign(body, now)}`, SECRET, now), false);
+        assert.equal(verifyStripeSignature(body, `t=${now},v1=zz`, SECRET, now), false);
+    });
+});
+
+describe('onrampSessionForm', () => {
+    const form = onrampSessionForm({
+        network: 'solana',
+        address: 'Addr1',
+        customerIp: '8.8.8.8',
+        metadata: { cavos_onramp_id: 'x' },
+    });
+
+    it('locks the wallet, network and currency', () => {
+        assert.equal(form.get('wallet_addresses[solana]'), 'Addr1');
+        assert.equal(form.get('lock_wallet_address'), 'true');
+        assert.deepEqual(form.getAll('destination_networks[]'), ['solana']);
+        assert.deepEqual(form.getAll('destination_currencies[]'), ['usdc']);
+        assert.equal(form.get('metadata[cavos_onramp_id]'), 'x');
+    });
+
+    it('never makes Cavos pay the fees', () => {
+        assert.equal(form.has('fee_responsibility'), false);
+    });
+});
+
+describe('isLiveKey', () => {
+    it('tells live keys from test keys', () => {
+        assert.equal(isLiveKey('sk_live_abc'), true);
+        assert.equal(isLiveKey('rk_live_abc'), true);
+        assert.equal(isLiveKey('sk_test_abc'), false);
+        assert.equal(isLiveKey(''), null);
+    });
+});
+
+describe('retrieveOnrampSession', () => {
+    it('refuses ids that are not onramp session ids', async () => {
+        await assert.rejects(retrieveOnrampSession('../customers'), { code: 'invalid_id' });
+    });
+});
+
+describe('advances', () => {
+    it('moves forward and never back', () => {
+        assert.equal(advances('creating', 'initialized'), true);
+        assert.equal(advances('requires_payment', 'fulfillment_complete'), true);
+        assert.equal(advances('fulfillment_processing', 'requires_payment'), false);
+        assert.equal(advances('failed', 'initialized'), true);
+    });
+
+    it('keeps terminal states', () => {
+        assert.equal(advances('fulfillment_complete', 'rejected'), false);
+        assert.equal(advances('rejected', 'fulfillment_complete'), false);
+        assert.equal(advances('fulfillment_complete', 'fulfillment_complete'), true);
+    });
+});
+
+describe('applySession', () => {
+    const ROW_ID = '6f1c2a4e-1b2c-4d5e-8f90-123456789abc';
+
+    function session(status: OnrampSession['status'], extra: Partial<OnrampSession['transaction_details']> = {}): OnrampSession {
+        return {
+            id: 'cos_123',
+            livemode: false,
+            status,
+            redirect_url: null,
+            metadata: { cavos_onramp_id: ROW_ID },
+            transaction_details: {
+                destination_amount: '10.00',
+                destination_network: 'solana',
+                source_amount: '10.50',
+                source_currency: 'usd',
+                transaction_id: null,
+                wallet_address: 'Addr1',
+                ...extra,
+            },
+        };
+    }
+
+    function deps(status: string) {
+        const updates: Record<string, unknown>[] = [];
+        const events: Parameters<ApplyDeps['recordEvent']>[0][] = [];
+        const d: ApplyDeps = {
+            loadRow: async (id) =>
+                id === ROW_ID
+                    ? { id, app_id: 'app', environment_id: 'env', network: 'solana-devnet', status }
+                    : null,
+            updateRow: async (_id, values) => void updates.push(values),
+            recordEvent: async (input) => void events.push(input),
+        };
+        return { d, updates, events };
+    }
+
+    it('records completion with the transaction hash', async () => {
+        const { d, updates, events } = deps('fulfillment_processing');
+        const result = await applySession(d, session('fulfillment_complete', { transaction_id: '5sig' }));
+        assert.equal(result, 'applied');
+        assert.equal(updates[0].status, 'fulfillment_complete');
+        assert.equal(updates[0].transaction_id, '5sig');
+        assert.equal(events[0].eventType, 'onramp.fulfillment_complete');
+        assert.equal(events[0].status, 'success');
+        assert.equal(events[0].txReference, '5sig');
+        assert.equal(events[0].requestId, 'cos_123');
+    });
+
+    it('ignores a late, older status', async () => {
+        const { d, updates, events } = deps('fulfillment_complete');
+        assert.equal(await applySession(d, session('requires_payment')), 'ignored');
+        assert.equal(updates.length, 0);
+        assert.equal(events.length, 0);
+    });
+
+    it('refreshes the row without a second event for the same status', async () => {
+        const { d, updates, events } = deps('requires_payment');
+        assert.equal(await applySession(d, session('requires_payment')), 'applied');
+        assert.equal(updates.length, 1);
+        assert.equal(events.length, 0);
+    });
+
+    it('sends no event for initialized', async () => {
+        const { d, events } = deps('creating');
+        await applySession(d, session('initialized'));
+        assert.equal(events.length, 0);
+    });
+
+    it('ignores sessions Cavos did not create', async () => {
+        const { d, updates } = deps('creating');
+        const foreign = { ...session('fulfillment_complete'), metadata: {} };
+        assert.equal(await applySession(d, foreign), 'ignored');
+        const bogus = { ...session('fulfillment_complete'), metadata: { cavos_onramp_id: 'not-a-uuid' } };
+        assert.equal(await applySession(d, bogus), 'ignored');
+        assert.equal(updates.length, 0);
+    });
+});
