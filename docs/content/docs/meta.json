@@ -18,6 +18,7 @@
     "recovery-codes",
     "hardware-isolated-recovery",
     "account-deletion",
+    "key-export",
     "---Chains---",
     "chains",
     "starknet",

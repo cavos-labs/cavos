@@ -34,6 +34,14 @@ export async function authorizeEndUser(
     return { appId: app.id, environmentId: resolved.environmentId, sub: user.sub, user };
 }
 
+/** How recent a sign-in must be for an action that cannot be undone: deleting the account, exporting the key. */
+export const FRESH_SIGN_IN_SECONDS = 600;
+
+/** Whether the bearer token was issued within the last {@link FRESH_SIGN_IN_SECONDS}. */
+export function signedInRecently(user: Pick<VerifiedUser, 'issuedAt'>, nowMs = Date.now()): boolean {
+    return user.issuedAt !== null && nowMs / 1000 - user.issuedAt <= FRESH_SIGN_IN_SECONDS;
+}
+
 /** Whether Cavos currently holds the user's sealed recovery copy. */
 export async function recoveryState(owner: EndUser): Promise<'on' | 'off'> {
     const { data } = await createAdminClient()

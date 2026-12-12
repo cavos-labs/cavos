@@ -64,6 +64,14 @@ describe('consent challenge', () => {
         assert.throws(() => readConsentChallenge(challenge, { ...scope, sub: 'user-2' }));
     });
 
+    it('keeps a key export challenge from authorizing anything else', () => {
+        const exportScope = { ...scope, action: 'export_key' } as const;
+        const challenge = issueConsentChallenge(exportScope);
+        assert.doesNotThrow(() => readConsentChallenge(challenge, exportScope));
+        assert.throws(() => readConsentChallenge(challenge, { ...scope, action: 'delete_account' }));
+        assert.throws(() => readConsentChallenge(issueConsentChallenge({ ...scope, action: 'delete_account' }), exportScope));
+    });
+
     it('maps networks to chains', () => {
         assert.equal(chainOfNetwork('solana-devnet'), 'solana');
         assert.equal(chainOfNetwork('stellar-testnet'), 'stellar');

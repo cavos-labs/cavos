@@ -1,0 +1,95 @@
+---
+title: Key export
+description: "Let a user see their wallet's private key, to take the account to another wallet. Only on their request, after a recent sign-in."
+---
+
+A user can ask to see their wallet's private key, so they can open the same
+account in another wallet. Your app starts the export; the user confirms it,
+and Cavos records it. Cavos never receives the key: the device derives it.
+
+| Chain | Format | Imports into |
+| --- | --- | --- |
+| Starknet | Stark private key, `0x` hex | A Starknet wallet, as an OpenZeppelin account at the wallet's address |
+| Solana | 64-byte secret key, base58 | Phantom, Solflare |
+| Stellar | Secret seed, `S…` | Any Stellar wallet |
+
+The master key behind every chain is never exported, only the key of the
+chain the account is open on.
+
+## What protects it
+
+| | Web, with the vault | React Native |
+| --- | --- | --- |
+| Who shows the key | The vault, in its own sheet | Your app |
+| Can your app read the key | No. Nothing comes back from the vault | Yes: it gets the key to show |
+| What the user does first | Confirms in the vault's sheet | Face ID, Touch ID, fingerprint or the screen lock |
+
+On both, Cavos refuses the export unless the user signed in within the last
+ten minutes, and the request is signed by the wallet's own key. A device that
+does not hold the key cannot export it.
+
+On React Native, the key is in your app's memory once returned, so the
+guarantee is only as good as the code showing it. Show it hidden until the
+user taps to reveal it, block screen capture while it is on screen (for
+example with `expo-screen-capture`), clear it from state when the screen
+closes, and never send, log or store it.
+
+## Web
+
+```tsx title="Settings.tsx"
+import { useCavos } from '@cavos/kit/react';
+
+export function ExportKey() {
+  const { exportPrivateKey } = useCavos();
+  return <button onClick={() => exportPrivateKey()}>Show private key</button>;
+}
+```
+
+The vault warns the user, then shows the key hidden until they reveal it. A
+copied key is cleared from the clipboard after a minute when the browser lets
+the vault read it. `exportPrivateKey()` needs the vault and an `appId`, and
+rejects if the user cancels.
+
+## React Native
+
+```ts title="settings.ts"
+import { NativeCavosAuthError } from '@cavos/kit/react-native';
+
+try {
+  const { chain, address, privateKey } = await cavos.exportPrivateKey('Show your private key');
+  // Render privateKey for the user only.
+} catch (error) {
+  if (error instanceof NativeCavosAuthError && error.code === 'not-authenticated') {
+    // The sign-in is older than ten minutes: sign the user in again, then retry.
+  }
+}
+```
+
+`cavos` is a `CavosClient`. The call rejects with:
+
+| `code` | When |
+| --- | --- |
+| `not-authenticated` | No sign-in in this launch, or the last one is older than ten minutes |
+| `cancelled` | The device owner did not confirm |
+| `unavailable` | The device has no screen lock |
+
+iOS needs `NSFaceIDUsageDescription` in `Info.plist`. The `@cavos/kit` config
+plugin adds it; set your own text with its `faceIDPermission` option.
+
+## Webhook
+
+Cavos sends `user.key_exported`, with `metadata.user_social_id` and
+`metadata.chain`, when it records an export. Subscribe in the
+[dashboard](/docs/dashboard) to notify the user or lock down your own
+records.
+
+## HTTP API
+
+| Route | Body |
+| --- | --- |
+| `POST /api/end-users/me/challenge` | `{ app_id, environment?, action: "export_key" }` → `{ challenge }` |
+| `POST /api/end-users/me/key-export` | `{ app_id, environment?, challenge, proof }` |
+
+`key-export` answers `403 fresh_sign_in_required` when the sign-in is older
+than ten minutes, and `403 invalid_consent` when the challenge or the proof
+does not match the user.

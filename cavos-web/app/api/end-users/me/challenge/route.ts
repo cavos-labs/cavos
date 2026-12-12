@@ -10,7 +10,7 @@ import { checkRateLimit, clientIp } from '@/lib/api/rateLimit';
 import { issueConsentChallenge, type ConsentAction } from '@/lib/endUsers/consent';
 import { authorizeEndUser, recoveryState } from '@/lib/endUsers/session';
 
-const ACTIONS: ConsentAction[] = ['delete_account', 'disable_recovery', 'enable_recovery'];
+const ACTIONS: ConsentAction[] = ['delete_account', 'disable_recovery', 'enable_recovery', 'export_key'];
 
 export async function POST(request: Request) {
     const logger = ApiLogger.createRequestLogger('/api/end-users/me/challenge', 'POST');

@@ -101,6 +101,7 @@ token as `Authorization: Bearer`.
 | `POST /api/end-users/me/recovery` | `{ app_id, environment?, enabled, challenge, proof }` |
 | `DELETE /api/end-users/me` | `{ app_id, environment?, challenge, proof? }` |
 
-`action` is `delete_account`, `disable_recovery` or `enable_recovery`. A
+`action` is `delete_account`, `disable_recovery`, `enable_recovery` or
+`export_key` (see [Key export](/docs/key-export)). A
 challenge expires after five minutes and is bound to the user, the action and
 the current recovery state.

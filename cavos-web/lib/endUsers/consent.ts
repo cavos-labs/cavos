@@ -4,7 +4,7 @@ import { StrKey } from '@stellar/stellar-sdk';
 import { CallData, ec, hash } from 'starknet';
 import { signOAuthState, verifyOAuthState } from '@/lib/oauth/state';
 
-export type ConsentAction = 'delete_account' | 'disable_recovery' | 'enable_recovery';
+export type ConsentAction = 'delete_account' | 'disable_recovery' | 'enable_recovery' | 'export_key';
 export type ConsentChain = 'solana' | 'stellar' | 'starknet';
 
 /** A signature over the consent message by one of the user's wallet spend keys. */

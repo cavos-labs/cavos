@@ -12,10 +12,8 @@ import { ApiMiddleware } from '@/lib/api/middleware';
 import { ApiResponse } from '@/lib/api/response';
 import { checkRateLimit, clientIp } from '@/lib/api/rateLimit';
 import { readConsentChallenge, verifyConsentProof } from '@/lib/endUsers/consent';
-import { authorizeEndUser, recoveryState } from '@/lib/endUsers/session';
+import { authorizeEndUser, recoveryState, signedInRecently } from '@/lib/endUsers/session';
 import { recordCavosEvent } from '@/lib/operations/events';
-
-const FRESH_TOKEN_SECONDS = 600;
 
 export async function DELETE(request: Request) {
     const logger = ApiLogger.createRequestLogger('/api/end-users/me', 'DELETE');
@@ -61,8 +59,7 @@ export async function DELETE(request: Request) {
                     return ApiResponse.error('invalid_consent', 403);
                 }
             } else {
-                const issuedAt = owner.user.issuedAt;
-                const fresh = issuedAt !== null && Date.now() / 1000 - issuedAt <= FRESH_TOKEN_SECONDS;
+                const fresh = signedInRecently(owner.user);
                 const [enrollments, wraps] = await Promise.all([
                     admin
                         .from('social_recovery_enrollments')
