@@ -330,8 +330,8 @@ export default function ApprovalsPage() {
             <span className="block text-sm font-semibold text-ink">Protected sign-in</span>
             <span className="block text-sm text-muted mt-1">
               Google, Apple, GitHub and Telegram sign-ins finish in a Cavos window, so no script on your site can use
-              them to open a wallet. Turn it on once every site uses the latest @cavos/kit: older versions can no longer
-              sign in. Mobile apps must return through their own scheme, like myapp://. Email codes keep working and are
+              them to open a wallet. Turn it on only when every site uses @cavos/kit 0.8.0 or later: with an older
+              version, those sign-ins stop working. Mobile apps must return through their own scheme, like myapp://. Email codes keep working and are
               still typed on your site.
             </span>
           </span>
