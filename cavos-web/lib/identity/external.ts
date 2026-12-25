@@ -125,7 +125,7 @@ export function isPublicHttpsUrl(value: string): boolean {
     } catch {
         return false;
     }
-    const host = url.hostname.replace(/^\[|\]$/g, '');
+    const host = url.hostname.replace(/^\[|\]$|\.+$/g, '');
     return (
         url.protocol === 'https:' &&
         !url.username &&

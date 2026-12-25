@@ -35,13 +35,14 @@ export async function authorizeEndUser(
 }
 
 /** Whether Cavos currently holds the user's sealed recovery copy. */
-export async function recoveryState(owner: EndUser): Promise<'on' | 'off'> {
-    const { data } = await createAdminClient()
+export async function recoveryState(owner: Pick<EndUser, 'appId' | 'environmentId' | 'sub'>): Promise<'on' | 'off'> {
+    const { data, error } = await createAdminClient()
         .from('recovery_opt_outs')
         .select('user_social_id')
         .eq('app_id', owner.appId)
         .eq('environment_id', owner.environmentId)
         .eq('user_social_id', owner.sub)
         .maybeSingle();
+    if (error) throw new Error(`could not read the recovery setting: ${error.message}`);
     return data ? 'off' : 'on';
 }
