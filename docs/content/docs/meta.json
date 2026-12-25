@@ -23,6 +23,7 @@
     "starknet",
     "solana",
     "stellar",
+    "evm",
     "---Reserve---",
     "reserve",
     "---Reference---",

@@ -45,7 +45,8 @@ interface ConnectOptions {
   environment?: "development" | "production"; // Cavos console environment
   backendUrl?: string;                    // defaults to Cavos hosted services
   rpcUrl?: string;                        // single-chain only; use rpcUrls for multi-chain
-  rpcUrls?: Partial<Record<Chain, string>>; // per-chain RPC overrides
+  rpcUrls?: Partial<Record<Chain, string>>; // per-chain RPC overrides (not EVM)
+  evmRpcUrls?: Record<number, string>;    // EVM RPC overrides, by chain id
   registry?: WalletRegistry;              // off-chain userId -> wallet map
   vault?: boolean | { url?: string };     // keys in the Cavos vault (needs appId); see /docs/vault
   socialRecovery?: SocialRecoveryClient;  // low-level: your own enclave client (React uses `socialRecovery: true`)

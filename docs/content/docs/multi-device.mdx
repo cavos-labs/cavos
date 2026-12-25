@@ -9,7 +9,7 @@ so the **same user on a new device lands on the same
 ([embedded wallets](https://cavos.xyz/embedded-wallet),
 [embedded wallet SDK](https://cavos.xyz/embedded-wallet)).
 
-On **Starknet, Solana, and Stellar**, there is one account key, derived
+On **every chain**, there is one account key, derived
 from the MasterDEK. A new device does not get a key of its own and there is no
 on-chain device list: it **restores the MasterDEK** (enclave or passkey) and
 derives the same key. Nothing is added on-chain.
@@ -54,7 +54,7 @@ already at sign-in). The same prompt works on every chain in the session.
 
 ## Device lists
 
-Starknet, Solana, and Stellar each have one account key, so there is no
+Every chain has one account key, so there is no
 per-device list to manage or revoke.
 
 <Callout type="info">

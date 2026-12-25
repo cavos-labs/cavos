@@ -84,7 +84,7 @@ mount, so a Cavos session cannot outlive the session that authorized it, unlike
 Cavos hosted auth, which remembers its own logins so a reload can reconnect
 silently.
 
-Social recovery also works from your own auth on Starknet, Solana, and Stellar
+Social recovery also works from your own auth on every chain
 (MasterDEK wrap); see
 [Hardware-isolated recovery](/docs/hardware-isolated-recovery#with-your-own-auth).
 
@@ -101,6 +101,48 @@ const auth = new CavosAuth({
   // backendUrl defaults to the Cavos hosted services
 });
 ```
+
+### Sign in through the Cavos window
+
+With the [vault](/docs/vault) on, `login()` in React opens a small Cavos window for
+Google, Apple, GitHub and Telegram, and your page stays where it is. The sign-in
+finishes between that window and the vault: your page learns who signed in, and
+never receives the token. Call `login()` straight from a click, or the browser
+blocks the window.
+
+Without React:
+
+```ts title="TypeScript"
+import { signInWithVault, SignInWindowBlockedError } from "@cavos/kit";
+
+button.onclick = async () => {
+  try {
+    const { userId, email } = await signInWithVault({ appId }, "google");
+  } catch (error) {
+    if (error instanceof SignInWindowBlockedError) showAllowPopupsMessage();
+  }
+};
+```
+
+<Callout type="warn">
+If your site sends `Cross-Origin-Opener-Policy: same-origin`, change it to
+`same-origin-allow-popups`. The stricter value cuts the window off from your page.
+</Callout>
+
+#### Require it
+
+Any script on your page, such as a compromised dependency, can start a redirect sign-in of its own and
+use the result to open the user's wallet. **Dashboard → App → Approvals →
+Protected sign-in** closes that: Cavos then refuses to deliver a Google, Apple,
+GitHub or Telegram sign-in to a web page. Before turning it on:
+
+- Every site must use `@cavos/kit` 0.8.0 or later with the vault on. The redirect
+  flow below stops working for the app.
+- Mobile apps must return through their own scheme (`myapp://auth`). An `https`
+  universal link is refused, because the same address also opens in a browser.
+
+Email codes keep working. They are typed into your page, so this setting does not
+protect users who sign in by email.
 
 ### Google and Apple
 
@@ -423,7 +465,8 @@ const wallet = await Cavos.connect({
 
 The native auth layer persists only the public `Identity` and pending nonce in
 application-private storage. It never stores device private keys or OAuth
-tokens. Register every mobile scheme or universal link exactly in the Cavos
+tokens. Prefer your own scheme (`myapp://auth`): with
+[protected sign-in](#require-it) on, an `https` universal link is refused. Register every mobile scheme or universal link exactly in the Cavos
 dashboard; unregistered redirects are rejected by the backend.
 
 ## How identity becomes an address

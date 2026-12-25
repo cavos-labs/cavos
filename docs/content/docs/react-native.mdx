@@ -7,8 +7,8 @@ description: Work in progress. Use @cavos/kit on iOS and Android with Expo Devel
 **Work in progress.** React Native support is not production-ready. APIs and key handling can change, and Stellar does not use the MasterDEK path on React Native yet. Use the web SDK for production apps.
 </Callout>
 
-`@cavos/kit` includes native key protection, passkeys, authentication, and all three
-chain adapters in the `@cavos/kit/react-native` entrypoint for the same
+`@cavos/kit` includes native key protection, passkeys, authentication, and every
+chain adapter in the `@cavos/kit/react-native` entrypoint for the same
 [embedded wallet](https://cavos.xyz/embedded-wallet)
 ([embedded wallets](https://cavos.xyz/embedded-wallet),
 [embedded wallet SDK](https://cavos.xyz/embedded-wallet)) as web. It supports React
@@ -85,7 +85,9 @@ Add the config plugin to `app.json` or `app.config.ts`:
 ```
 
 Register the exact same `redirectUri` in the Cavos dashboard under Callback
-URLs. For a universal link, publish:
+URLs. Use your own scheme (`myapp://auth`) if the app has
+[protected sign-in](/docs/auth#require-it) on: universal links are refused there.
+For a universal link, publish:
 
 - `https://auth.example.com/.well-known/apple-app-site-association` with the iOS
   app ID and associated domain.
@@ -108,7 +110,7 @@ export function Providers({ children }) {
     <CavosProvider config={{
       appId: process.env.EXPO_PUBLIC_CAVOS_APP_ID!,
       appSalt: "my-app",
-      chain: "stellar", // "starknet" | "solana" | "stellar"
+      chain: "stellar", // "starknet" | "solana" | "stellar" | "evm"
       network: "testnet",
       redirectUri: "myapp://auth",
       rpId: "auth.example.com",
@@ -131,8 +133,8 @@ which this build cannot do. The native `providers` type is
 
 The device key that protects the MasterDEK at rest uses Secure Enclave on iOS
 when available, and StrongBox → TEE → OS-protected Android Keystore on Android.
-**Starknet and Solana** derive their account keys from the MasterDEK: a stark
-key on Starknet, Ed25519 on Solana. Stellar on React Native is not on the
+**Starknet, Solana and EVM** derive their account keys from the MasterDEK: a stark
+key on Starknet, Ed25519 on Solana, secp256k1 on EVM. Stellar on React Native is not on the
 MasterDEK path yet: the Stellar adapter does not use this device key. The default policy is
 `minimumKeySecurity: "os-protected"`; use `"hardware"` to reject a software
 fallback.
@@ -156,7 +158,7 @@ transaction signing.
 
 ## Chain parity
 
-Use the same unified `Cavos.connect` model for Starknet, Solana, and Stellar.
+Use the same unified `Cavos.connect` model for Starknet, Solana, Stellar, and [EVM networks](/docs/evm).
 The chain-specific entrypoints are available when bundle size matters:
 
 ```ts title="TypeScript"

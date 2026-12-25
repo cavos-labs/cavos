@@ -1,6 +1,6 @@
 ---
 title: Hardware-isolated recovery
-description: Restore a Starknet, Solana, or Stellar MasterDEK by signing in again. Verified inside an attested Nitro enclave. Cavos never holds a key that can spend.
+description: Restore the MasterDEK behind a Starknet, Solana, Stellar, or EVM wallet by signing in again. Verified inside an attested Nitro enclave. Cavos never holds a key that can spend.
 ---
 
 A stored backup secret asks the user to keep it safe forever, and most will
@@ -36,7 +36,7 @@ is explicit about both halves.
 </Callout>
 
 <Callout type="info">
-**One model on every chain.** On Starknet, Solana, and Stellar the enclave
+**One model on every chain.** On Starknet, Solana, Stellar, and EVM the enclave
 **seals and unwraps the MasterDEK**. It does not sign transfers. Set
 `deviceApproval: "enclave"` (or `socialRecovery: true`). Passkey approval is a
 different, single-chain path.
@@ -432,7 +432,7 @@ account.
 Social recovery works when you authenticate users yourself (Clerk, Auth0,
 Firebase, your own backend), as long as a real Google or Apple sign-in happens
 somewhere underneath. **Your users never sign in twice:** you pass the provider
-token your login already obtained. Works on Starknet, Solana, and Stellar.
+token your login already obtained. Works on every chain.
 GitHub is not on this path: the enclave redeems the GitHub authorization code
 itself and issues its own token, so recovery for a GitHub user requires the
 Cavos-hosted GitHub flow (`getGitHubOAuthUrl` / `login('github')`), not a

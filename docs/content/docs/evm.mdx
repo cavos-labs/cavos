@@ -1,0 +1,235 @@
+---
+title: EVM networks
+description: "Use @cavos/kit on Ethereum, Base, Ink, Arbitrum, BNB Chain and 46 more EVM networks: one key, one address, and a standard provider for wagmi, viem and ethers."
+---
+
+EVM support in `@cavos/kit` is **one plain account with the same address on every
+network**: Ethereum, Base, Optimism, Arbitrum, Ink, BNB Chain, Polygon and the
+rest of the list below. There is no contract to deploy and nothing to switch on
+per network. It is the EVM adapter for the Cavos
+[embedded wallet](https://cavos.xyz/embedded-wallet)
+([embedded wallets](https://cavos.xyz/embedded-wallet),
+[embedded wallet SDK](https://cavos.xyz/embedded-wallet)).
+
+The key is derived from the same **MasterDEK** as the user's other chains, so an
+[enclave](/docs/hardware-isolated-recovery) sign-in or a [passkey](/docs/passkeys)
+brings it back on a new device with nothing extra to set up.
+
+<Callout type="warn">
+**The user pays the network fee**, in each network's own asset: ETH on Base, POL
+on Polygon, BNB on BNB Chain. There is no gas sponsorship on EVM yet. An account
+that holds only USDC cannot send it until it also holds some of that asset (on
+Arc, USDC is that asset).
+</Callout>
+
+## Connect
+
+```ts title="TypeScript"
+import { Cavos } from "@cavos/kit";
+
+const session = await Cavos.connect({
+  chains: ["evm"],
+  defaultChain: "evm",
+  network: "testnet",                   // "testnet" | "mainnet"
+  appSalt: "my-app",                    // HKDF salt; never change it
+  identity: { userId: user.id, email: user.email },
+  appId: process.env.NEXT_PUBLIC_CAVOS_APP_ID,
+  evmRpcUrls: { 8453: process.env.NEXT_PUBLIC_BASE_RPC! },   // by chain id
+});
+
+const wallet = session.wallet("evm");
+if (wallet.chain !== "evm") throw new Error("expected an EVM wallet");
+console.log(wallet.address);            // 0x…, the same on every network
+```
+
+`network: "mainnet"` opens the account for every mainnet in the list, and
+`"testnet"` for every testnet. A wallet opened for one refuses the other. In
+React, set `chains: ["evm"]` and `evmRpcUrls` in the `CavosProvider` config.
+
+<Callout type="warn">
+**Pass your own RPC endpoints in production.** Without one, the kit uses a public
+endpoint for that network, which is rate-limited. The kit checks that an endpoint
+serves the chain id it was given for.
+</Callout>
+
+| Status | Meaning |
+|--------|---------|
+| `ready` | This device holds the key and can sign. |
+| `needs-device-approval` | The account exists, but this device has no key yet: restore it with enclave login or `approveDeviceWithPasskey()`. |
+
+## Send
+
+Every call names its network by chain id. Amounts are `bigint` in the smallest unit.
+
+```ts title="TypeScript"
+const BASE = 8453;
+const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+
+await wallet.balance(BASE);                                             // ETH, in wei
+await wallet.balance(BASE, USDC);                                       // 6 decimals
+
+const hash = await wallet.transfer({ chainId: BASE, to, amount: 10n ** 15n });       // 0.001 ETH
+await wallet.transfer({ chainId: BASE, to, token: USDC, amount: 5_000_000n });       // 5 USDC
+
+const receipt = await wallet.waitForReceipt(BASE, hash);
+console.log(receipt.status);                                            // "success" | "reverted"
+```
+
+`execute` calls any contract:
+
+```ts title="TypeScript"
+const fee = await wallet.estimateFee({ chainId: BASE, to: contract, data });
+await wallet.execute({ chainId: BASE, to: contract, data, value: 0n });
+```
+
+The kit estimates the fee, orders transactions sent at the same time, and refuses
+a call that would revert before anything is signed. Two errors deserve their own
+message in your app:
+
+| Error | What to do |
+|---|---|
+| `EvmInsufficientFundsError` | The account cannot pay. Nothing was signed. `symbol`, `balance` and `required` say what is missing. |
+| `EvmBroadcastUnknownError` | The network did not answer, so the transaction **may have been sent**. Look up `hash` before trying again. |
+
+## Use it with wagmi, viem or ethers
+
+`wallet.provider(chainId)` is a standard EIP-1193 provider.
+
+```ts title="wagmi"
+import { connect, createConfig, http, injected } from "@wagmi/core";
+import { base, ink } from "viem/chains";
+
+const provider = wallet.provider(base.id);
+
+export const config = createConfig({
+  chains: [base, ink],
+  transports: { [base.id]: http(), [ink.id]: http() },
+  connectors: [injected({ target: { id: "cavos", name: "Cavos", provider: () => provider } })],
+});
+
+await connect(config, { connector: config.connectors[0] });
+```
+
+```ts title="viem"
+import { createWalletClient, custom } from "viem";
+import { base } from "viem/chains";
+
+const client = createWalletClient({
+  account: wallet.address as `0x${string}`,
+  chain: base,
+  transport: custom(wallet.provider(base.id)),
+});
+```
+
+Switching networks works for any network in the list. When the user says no, the
+call rejects with code `4001`, as wagmi expects. The provider does not deploy
+contracts, sign bare hashes (`eth_sign`) or sign EIP-7702 delegations.
+
+## Sign
+
+```ts title="TypeScript"
+await wallet.signMessage("Hello");       // EIP-191; { signature, publicKey, curve }
+await wallet.signTypedData(typedData);   // EIP-712; domain.chainId is required
+```
+
+On the web, the [vault](/docs/vault) shows the text of what is being signed. When it is a
+spending permission (`permit`, Permit2, or an EIP-3009 transfer) it also says so in plain words.
+A "Sign-In with Ethereum" message for a site other than the one the user is on is refused,
+whatever your app's settings.
+
+## Approvals
+
+Your app's rule under **Approvals** decides whether the user sees a window, as on
+every chain. With **Ask the user**, native transfers and USDC transfers inside your limits are signed
+silently, and everything else is shown: contract calls, token approvals, other tokens and
+messages. With **Sign without asking**, no window appears. See
+[Limits and approvals](/docs/vault#limits-and-approvals).
+
+An EVM limit covers one asset on **all EVM networks together**, and the highest
+fee a transaction can cost counts toward it.
+
+## Moving funds between networks
+
+The address is the same everywhere, but balances are not: USDC on Base is not on
+Ink. Cavos does not bridge. Use the bridge or swap service you prefer and send its
+transaction with `wallet.execute` or through the provider.
+
+<Callout type="info">
+Exchanges and other apps must send on a network in this list. The key also controls the
+same address on EVM networks that are not listed, but this version of the kit cannot send from there.
+</Callout>
+
+## Networks
+
+| Network | Chain id | Fee asset |
+|---|---|---|
+| Ethereum | `1` | ETH |
+| Base | `8453` | ETH |
+| Optimism | `10` | ETH |
+| Arbitrum One | `42161` | ETH |
+| Arbitrum Nova | `42170` | ETH |
+| Polygon | `137` | POL |
+| BNB Chain | `56` | BNB |
+| Gnosis | `100` | XDAI |
+| Unichain | `130` | ETH |
+| Ink | `57073` | ETH |
+| World Chain | `480` | ETH |
+| Linea | `59144` | ETH |
+| Scroll | `534352` | ETH |
+| Sonic | `146` | S |
+| Monad | `143` | MON |
+| MegaETH | `4326` | ETH |
+| Kaia | `8217` | KAIA |
+| Arc | `5042` | USDC |
+| Celo | `42220` | CELO |
+| Berachain | `80094` | BERA |
+| Mode | `34443` | ETH |
+| HyperEVM | `999` | HYPE |
+| Plasma | `9745` | XPL |
+| Taiko | `167000` | ETH |
+| Ronin | `2020` | RON |
+| Flow | `747` | FLOW |
+| ApeChain | `33139` | APE |
+| Stable | `988` | USDT0 |
+| Fuse | `122` | FUSE |
+| Avalanche | `43114` | AVAX |
+| opBNB | `204` | BNB |
+| ZKsync Era | `324` | ETH |
+| Fraxtal | `252` | FRAX |
+| Manta Pacific | `169` | ETH |
+| Plume | `98866` | PLUME |
+| Robinhood Chain | `4663` | ETH |
+| Mantle | `5000` | MNT |
+| Sei | `1329` | SEI |
+| Zora | `7777777` | ETH |
+| Soneium | `1868` | ETH |
+| Katana | `747474` | ETH |
+| Cronos | `25` | CRO |
+| BOB | `60808` | ETH |
+| Story | `1514` | IP |
+| Shape | `360` | ETH |
+| Metal L2 | `1750` | ETH |
+| Abstract | `2741` | ETH |
+| Hemi | `43111` | ETH |
+| Boba | `288` | ETH |
+| Etherlink | `42793` | XTZ |
+| Injective | `1776` | INJ |
+
+Testnets include Ethereum Sepolia, Base Sepolia, Optimism Sepolia, Arbitrum
+Sepolia, Ink Sepolia, Polygon Amoy and BNB Chain Testnet. The full list, with
+explorers, is exported:
+
+```ts title="TypeScript"
+import { EVM_NETWORKS, evmExplorerTxUrl } from "@cavos/kit";
+
+EVM_NETWORKS.filter((network) => network.testnet);
+evmExplorerTxUrl(8453, hash);
+```
+
+## What's available
+
+- ✅ One address on 51 mainnets and 46 testnets.
+- ✅ `transfer`, `execute`, `estimateFee`, `signMessage`, `signTypedData`.
+- ✅ EIP-1193 provider for wagmi, viem and ethers.
+- ✅ Enclave and passkey recovery, shared with the user's other chains.
+- ❌ Gas sponsorship, paying fees in a token, bridging, smart-contract accounts.
