@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 
 process.env.OAUTH_STATE_SECRET = 'test-secret'
 
-import { checkRedirectAllowlist } from './redirects'
+import { checkRedirectAllowlist, parseCallbackUrls } from './redirects'
+import { scriptJson } from './scriptJson'
 import { signOAuthState } from './state'
 import { loginResultUrl, redirectOfState, vaultCallbackUrl, vaultErrorRedirect } from './vaultLogin'
 import { isMailboxId, isSealed, mailboxHash } from '../vault/mailbox'
@@ -20,6 +21,35 @@ test('an app on vault login delivers web sign-ins to the vault only', () => {
   assert.throws(() => checkRedirectAllowlist(app, 'http://localhost:3000/', true), /signs in through the Cavos vault/)
   // A page can register itself as the handler of these.
   assert.throws(() => checkRedirectAllowlist({ ...app, callbackUrls: ['web+app://cb'] }, 'web+app://cb', true), /vault/)
+})
+
+test('a page cannot receive a sign-in through a scheme it registered itself for', () => {
+  for (const url of ['web+app://cb', 'matrix://cb', 'mailto://cb']) {
+    assert.throws(() => checkRedirectAllowlist({ callbackUrls: [url], vaultLogin: true }, url, true), /Cavos vault/, url)
+  }
+})
+
+test('a sign-in is delivered only to a site or an app scheme, even when something else is registered', () => {
+  const refused = [
+    'javascript:alert(1)//', 'JavaScript://app.example/%0aalert(1)', 'data:text/html,x', 'vbscript:x', 'blob:https://app.example/1',
+    'file:///etc/hosts', 'about:blank', 'view-source:https://app.example', 'myapp:callback', ' javascript:alert(1)', 'java\tscript:alert(1)',
+  ]
+  for (const url of refused) {
+    assert.throws(() => checkRedirectAllowlist({ callbackUrls: [url], vaultLogin: false }, url, true), /Invalid redirect_uri/, url)
+    assert.throws(() => parseCallbackUrls([PAGE, url]), /Invalid callback URL/, url)
+  }
+  const accepted = [PAGE, NATIVE, 'http://localhost:3000/', 'com.example.app:/oauth', 'exp://127.0.0.1:19000/--/cb']
+  assert.deepEqual(parseCallbackUrls(accepted), accepted)
+  assert.equal(parseCallbackUrls([]), null)
+  assert.equal(parseCallbackUrls(null), null)
+  assert.throws(() => parseCallbackUrls('https://app.example'), /list/)
+})
+
+test('a value written into a page cannot leave its script', () => {
+  const value = `x</script><script>alert('1')</script>\u2028"\\`
+  const literal = scriptJson(value)
+  assert.doesNotMatch(literal, /[<>\u2028]/)
+  assert.equal(JSON.parse(literal), value)
 })
 
 test('it still delivers to a registered app scheme, which no web page can receive', () => {

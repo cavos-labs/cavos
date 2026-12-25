@@ -8,7 +8,7 @@ import { verifyOAuthState } from '@/lib/oauth/state'
  * who can. For an app with `apps.vault_login` on, a web sign-in is delivered
  * only to the Cavos vault, never to the app's own pages.
  *
- * App schemes (`myapp://`) are unaffected: a web page cannot receive those.
+ * App schemes (`myapp://`) are unaffected: the system hands those to an app.
  */
 
 const DEFAULT_VAULT_ORIGIN = 'https://vault.cavos.xyz'
@@ -22,9 +22,16 @@ export function vaultCallbackUrl(): string {
   return `${vaultOrigin()}/vault/login/callback`
 }
 
-/** Web addresses, and the `web+` schemes a page may register itself to handle. */
+/** Schemes besides `web+…` that a page may register itself to handle, from the HTML standard. */
+const PAGE_HANDLED_SCHEMES = new Set(
+  'bitcoin ftp ftps geo im irc ircs magnet mailto matrix mms news nntp openpgp4fpr sftp sip sms smsto ssh tel urn webcal wtai xmpp'
+    .split(' ')
+    .map((scheme) => `${scheme}:`),
+)
+
 export function webPageCanReceive(url: URL): boolean {
-  return url.protocol === 'https:' || url.protocol === 'http:' || url.protocol.startsWith('web+')
+  const { protocol } = url
+  return protocol === 'https:' || protocol === 'http:' || protocol.startsWith('web+') || PAGE_HANDLED_SCHEMES.has(protocol)
 }
 
 /** Where the browser goes with a finished sign-in's one-time code. */

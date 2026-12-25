@@ -1,3 +1,4 @@
+import { parseCallbackUrls } from '@/lib/oauth/redirects'
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { parseVaultPolicy } from '@/lib/vault/policy'
@@ -124,7 +125,13 @@ export async function PATCH(request: Request, context: RouteContext) {
       // TODO: Encrypt before storing
       updates.auth0_client_secret_encrypted = auth0_client_secret || null
     }
-    if (callback_urls !== undefined) updates.callback_urls = callback_urls || null
+    if (callback_urls !== undefined) {
+      try {
+        updates.callback_urls = parseCallbackUrls(callback_urls)
+      } catch (err) {
+        return NextResponse.json({ error: (err as Error).message }, { status: 400 })
+      }
+    }
     if (allowed_logout_urls !== undefined) updates.allowed_logout_urls = allowed_logout_urls || null
     if (allowed_web_origins !== undefined) updates.allowed_web_origins = allowed_web_origins || null
     if (logo_url !== undefined) updates.logo_url = logo_url || null

@@ -12,6 +12,7 @@ import { NextRequest } from 'next/server';
 import { validateAppRedirect } from '@/lib/oauth/redirects';
 import { issueOAuthCallbackCode } from '@/lib/oauth/callback-codes';
 import { verifyOAuthState } from '@/lib/oauth/state';
+import { scriptJson } from '@/lib/oauth/scriptJson';
 
 function htmlResponse(html: string): Response {
   return new Response(html, {
@@ -20,9 +21,7 @@ function htmlResponse(html: string): Response {
 }
 
 function successHtml(jwt: string, uid: string, email: string): string {
-  const payload = JSON.stringify({ jwt, uid, email });
-  // Escape for safe JS string embedding
-  const escaped = payload.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const payload = scriptJson(JSON.stringify({ jwt, uid, email }));
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -74,7 +73,7 @@ function successHtml(jwt: string, uid: string, email: string): string {
   </div>
   <script>
     try {
-      localStorage.setItem('cavos_auth_result', '${escaped}');
+      localStorage.setItem('cavos_auth_result', ${payload});
     } catch (e) {}
     try { window.close(); } catch (e) {}
   </script>

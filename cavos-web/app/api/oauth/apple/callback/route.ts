@@ -5,6 +5,7 @@ import { validateAppRedirect } from '@/lib/oauth/redirects';
 import { issueOAuthCallbackCode } from '@/lib/oauth/callback-codes';
 import { loginResultUrl, redirectOfState, vaultErrorRedirect } from '@/lib/oauth/vaultLogin';
 import { verifyOAuthState } from '@/lib/oauth/state';
+import { scriptJson } from '@/lib/oauth/scriptJson';
 
 /**
  * Direct Apple OAuth callback for ZK Login
@@ -283,7 +284,7 @@ export async function POST(request: NextRequest) {
 <body>
   <p>Authentication successful. Redirecting...</p>
   <script>
-    window.location.replace(${JSON.stringify(resultUrl)});
+    window.location.replace(${scriptJson(resultUrl)});
   </script>
 </body>
 </html>

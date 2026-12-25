@@ -1,6 +1,34 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { webPageCanReceive, vaultCallbackUrl } from '@/lib/oauth/vaultLogin';
 
+/** Schemes a browser runs or opens itself, instead of handing them to a site or an app. */
+const BROWSER_SCHEMES = new Set([
+  'about:', 'blob:', 'chrome:', 'data:', 'file:', 'filesystem:', 'intent:', 'javascript:', 'resource:', 'vbscript:', 'view-source:',
+]);
+
+/** A web address or an app's own scheme (`myapp://…`, `com.example.app:/…`). Throws on anything else. */
+export function parseRedirect(redirectUri: string): URL {
+  let parsed: URL;
+  try { parsed = new URL(redirectUri); }
+  catch { throw new Error('Invalid redirect_uri'); }
+  if (parsed.username || parsed.password || parsed.hash) throw new Error('Invalid redirect_uri');
+  if (BROWSER_SCHEMES.has(parsed.protocol) || !/^[a-z][a-z0-9+.-]*:\//i.test(redirectUri)) {
+    throw new Error('Invalid redirect_uri');
+  }
+  return parsed;
+}
+
+/** The callback URLs a developer saves for an app. Throws with the first one no sign-in could use. */
+export function parseCallbackUrls(raw: unknown): string[] | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  if (!Array.isArray(raw)) throw new Error('callback_urls must be a list');
+  for (const url of raw) {
+    try { parseRedirect(url); }
+    catch { throw new Error(`Invalid callback URL: ${String(url).slice(0, 200)}`); }
+  }
+  return raw.length ? raw : null;
+}
+
 /**
  * OAuth redirect validation for web, universal links and app schemes.
  *
@@ -19,12 +47,7 @@ export async function validateAppRedirect(
   requireRegistered = false,
 ): Promise<string> {
   if (!redirectUri) throw new Error('Missing redirect_uri');
-  let parsed: URL;
-  try { parsed = new URL(redirectUri); }
-  catch { throw new Error('Invalid redirect_uri'); }
-  if (!parsed.protocol || parsed.username || parsed.password || parsed.hash) {
-    throw new Error('Invalid redirect_uri');
-  }
+  parseRedirect(redirectUri);
   // No app to scope against → sanity-checked URL is enough (pre-app_id behavior).
   if (!appId) {
     if (requireRegistered) throw new Error('Missing app_id');
@@ -53,12 +76,7 @@ export function checkRedirectAllowlist(
   redirectUri: string,
   requireRegistered = false,
 ): string {
-  let parsed: URL;
-  try { parsed = new URL(redirectUri); }
-  catch { throw new Error('Invalid redirect_uri'); }
-  if (!parsed.protocol || parsed.username || parsed.password || parsed.hash) {
-    throw new Error('Invalid redirect_uri');
-  }
+  const parsed = parseRedirect(redirectUri);
   if (redirectUri === vaultCallbackUrl()) return redirectUri;
   if (app.vaultLogin && webPageCanReceive(parsed)) {
     throw new Error('This app signs in through the Cavos vault. Upgrade @cavos/kit.');

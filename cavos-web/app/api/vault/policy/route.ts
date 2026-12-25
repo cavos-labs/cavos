@@ -41,6 +41,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     origins: embeddingOrigins(app.allowed_web_origins, app.callback_urls),
     policy,
+    appId: resolved.appId,
     vaultLogin: resolved.vaultLogin,
     identity: {
       google: clientIds(process.env.GOOGLE_CLIENT_ID),
