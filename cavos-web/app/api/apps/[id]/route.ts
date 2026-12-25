@@ -102,6 +102,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       allowed_solana_programs,
       vault_policy,
       vault_privacy,
+      vault_login,
     } = body
 
     const updates: Record<string, any> = {}
@@ -148,6 +149,13 @@ export async function PATCH(request: Request, context: RouteContext) {
         }
       }
       updates.allowed_solana_programs = list
+    }
+
+    if (vault_login !== undefined) {
+      if (typeof vault_login !== 'boolean') {
+        return NextResponse.json({ error: 'vault_login must be true or false' }, { status: 400 })
+      }
+      updates.vault_login = vault_login
     }
 
     if (vault_policy !== undefined) {

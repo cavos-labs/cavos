@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateAppRedirect } from '@/lib/oauth/redirects';
 import { issueOAuthCallbackCode } from '@/lib/oauth/callback-codes';
+import { loginResultUrl, redirectOfState, vaultErrorRedirect } from '@/lib/oauth/vaultLogin';
 import { signOAuthState, verifyOAuthState } from '@/lib/oauth/state';
 
 /**
@@ -31,6 +32,8 @@ export async function GET(request: NextRequest) {
     if (error) {
       const errorDescription = request.nextUrl.searchParams.get('error_description');
       console.error('[OAUTH-GITHUB-CALLBACK] OAuth error:', error, errorDescription);
+      const toVault = vaultErrorRedirect(redirectOfState(stateParam));
+      if (toVault) return toVault;
       return NextResponse.json(
         { error: `OAuth error: ${error}`, details: errorDescription },
         { status: 400 }
@@ -60,7 +63,6 @@ export async function GET(request: NextRequest) {
     if (!appId) throw new Error('OAuth state names no app');
     await validateAppRedirect(appId, finalRedirectUri, true);
 
-    const redirectUrl = new URL(finalRedirectUri);
     const callbackCode = await issueOAuthCallbackCode({
       appId,
       redirectUri: finalRedirectUri,
@@ -72,9 +74,9 @@ export async function GET(request: NextRequest) {
         }),
       },
     });
-    redirectUrl.searchParams.set('cavos_auth_code', callbackCode);
+    const resultUrl = loginResultUrl({ redirectUri: finalRedirectUri, appId, code: callbackCode });
 
-    const response = NextResponse.redirect(redirectUrl.toString());
+    const response = NextResponse.redirect(resultUrl);
     response.headers.set('Cache-Control', 'no-store');
     response.headers.set('Referrer-Policy', 'no-referrer');
     return response;

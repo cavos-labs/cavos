@@ -63,9 +63,14 @@ const KNOWN_ASSETS: { chain: VaultChain; asset: string; label: string }[] = [
   { chain: 'starknet', asset: 'ETH', label: 'ETH' },
   { chain: 'starknet', asset: 'STRK', label: 'STRK' },
   { chain: 'starknet', asset: 'USDC', label: 'USDC' },
+  { chain: 'evm', asset: 'ETH', label: 'ETH' },
+  { chain: 'evm', asset: 'USDC', label: 'USDC' },
+  { chain: 'evm', asset: 'BNB', label: 'BNB' },
+  { chain: 'evm', asset: 'POL', label: 'POL' },
+  { chain: 'evm', asset: 'AVAX', label: 'AVAX' },
 ]
 
-const CHAIN_NAME: Record<VaultChain, string> = { solana: 'Solana', stellar: 'Stellar', starknet: 'Starknet' }
+const CHAIN_NAME: Record<VaultChain, string> = { solana: 'Solana', stellar: 'Stellar', starknet: 'Starknet', evm: 'EVM' }
 
 function knownLabel(limit: VaultLimit): string | undefined {
   return KNOWN_ASSETS.find((known) => known.chain === limit.chain && known.asset === limit.asset)?.label
@@ -80,6 +85,7 @@ export default function ApprovalsPage() {
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
   const [policy, setPolicy] = useState<VaultPolicy>(DEFAULT_VAULT_POLICY)
+  const [protectedLogin, setProtectedLogin] = useState(false)
   const [privacy, setPrivacy] = useState<PrivacyForm>(toPrivacyForm(null))
 
   useEffect(() => {
@@ -89,6 +95,7 @@ export default function ApprovalsPage() {
       .then((data) => {
         setPolicy((data.app.vault_policy as VaultPolicy | null) ?? DEFAULT_VAULT_POLICY)
         setPrivacy(toPrivacyForm(data.app.vault_privacy as VaultPrivacy | null))
+        setProtectedLogin(data.app.vault_login === true)
       })
       .catch(() => setError('Could not load this app.'))
       .finally(() => setLoading(false))
@@ -124,12 +131,13 @@ export default function ApprovalsPage() {
       const res = await fetch(`/api/apps/${appId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ vault_policy: policy, vault_privacy: privacy }),
+        body: JSON.stringify({ vault_policy: policy, vault_privacy: privacy, vault_login: protectedLogin }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Could not save the policy.')
       setPolicy(data.app.vault_policy ?? DEFAULT_VAULT_POLICY)
       setPrivacy(toPrivacyForm(data.app.vault_privacy))
+      setProtectedLogin(data.app.vault_login === true)
       setSaved(true)
     } catch (err) {
       setError((err as Error).message)
@@ -154,7 +162,7 @@ export default function ApprovalsPage() {
     <div className="space-y-6 animate-fadeIn max-w-4xl">
       <PageHeader
         title="Transaction approvals"
-        subtitle="What the Cavos vault signs for your users without asking, on Solana, Stellar and Starknet. Your site cannot change these; only this page can."
+        subtitle="What the Cavos vault signs for your users without asking, on Solana, Stellar, Starknet and EVM networks. Your site cannot change these; only this page can."
       />
 
       <Card className="space-y-4">
@@ -198,7 +206,8 @@ export default function ApprovalsPage() {
           <h2 className="text-sm font-semibold text-ink">Limits</h2>
           <p className="text-sm text-muted mt-1">
             Per user, in whole units of each token. The daily total resets at 00:00 UTC, and transfers the user
-            approves themselves do not count toward it.
+            approves themselves do not count toward it. An EVM limit covers that token on every EVM network together, and
+            network fees count toward it.
           </p>
         </div>
 
@@ -235,6 +244,7 @@ export default function ApprovalsPage() {
                           <option value="solana">Solana</option>
                           <option value="stellar">Stellar</option>
                           <option value="starknet">Starknet</option>
+                          <option value="evm">EVM</option>
                         </select>
                       </td>
                       <td className="py-2 pr-3">
@@ -303,6 +313,29 @@ export default function ApprovalsPage() {
             Other token
           </Button>
         </div>
+      </Card>
+
+      <Card>
+        <label className="flex gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={protectedLogin}
+            onChange={(e) => {
+              setSaved(false)
+              setProtectedLogin(e.target.checked)
+            }}
+            className="mt-0.5 accent-brand"
+          />
+          <span>
+            <span className="block text-sm font-semibold text-ink">Protected sign-in</span>
+            <span className="block text-sm text-muted mt-1">
+              Google, Apple, GitHub and Telegram sign-ins finish in a Cavos window, so no script on your site can use
+              them to open a wallet. Turn it on only when every site uses @cavos/kit 0.8.0 or later: with an older
+              version, those sign-ins stop working. Mobile apps must return through their own scheme, like myapp://. Email codes keep working and are
+              still typed on your site.
+            </span>
+          </span>
+        </label>
       </Card>
 
       <Card className="space-y-4">

@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
       { source: '/sign', destination: '/api/stellar/sep10/sign' },
       { source: '/vault', destination: '/vault/index.html' },
       { source: '/vault/confirm', destination: '/vault/confirm.html' },
+      { source: '/vault/login', destination: '/vault/login.html' },
+      { source: '/vault/login/callback', destination: '/vault/login.html' },
       { source: '/onramp', destination: '/onramp/index.html' },
     ];
   },
@@ -72,6 +74,18 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Where a sign-in finishes. Top-level only, like the page above; it also
+      // talks to this origin's API.
+      ...["/vault/login", "/vault/login.html", "/vault/login/callback"].map((source) => ({
+        source,
+        headers: [
+          { key: "Cache-Control", value: "no-store" },
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+          },
+        ],
+      })),
       {
         source: "/.well-known/stellar.toml",
         headers: [

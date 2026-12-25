@@ -11,6 +11,7 @@ await mkdir(target, { recursive: true })
 try {
   await copyFile(path.join(source, 'vault-host.global.js'), path.join(target, 'host.js'))
   await copyFile(path.join(source, 'vault-confirm.global.js'), path.join(target, 'confirm.js'))
+  await copyFile(path.join(source, 'vault-login.global.js'), path.join(target, 'login.js'))
 } catch {
   console.warn('[vault] this @cavos/kit has no vault build; /vault will not work until it is upgraded')
 }

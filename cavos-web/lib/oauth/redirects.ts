@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin';
+import { webPageCanReceive, vaultCallbackUrl } from '@/lib/oauth/vaultLogin';
 
 /**
  * OAuth redirect validation for web, universal links and app schemes.
@@ -32,19 +33,23 @@ export async function validateAppRedirect(
 
   const { data: app, error } = await createAdminClient()
     .from('apps')
-    .select('callback_urls,is_active')
+    .select('callback_urls,vault_login,is_active')
     .eq('id', appId)
     .single();
   if (error || !app?.is_active) throw new Error('Invalid app_id');
-  return checkRedirectAllowlist(app.callback_urls ?? [], redirectUri, requireRegistered);
+  return checkRedirectAllowlist(
+    { callbackUrls: app.callback_urls ?? [], vaultLogin: app.vault_login === true },
+    redirectUri,
+    requireRegistered,
+  );
 }
 
 /**
  * The allowlist half of `validateAppRedirect`, for a caller that already holds
- * the app's `callback_urls` and should not read the row a second time.
+ * the app's row and should not read it a second time.
  */
 export function checkRedirectAllowlist(
-  allowlist: string[],
+  app: { callbackUrls: string[]; vaultLogin: boolean },
   redirectUri: string,
   requireRegistered = false,
 ): string {
@@ -54,6 +59,11 @@ export function checkRedirectAllowlist(
   if (!parsed.protocol || parsed.username || parsed.password || parsed.hash) {
     throw new Error('Invalid redirect_uri');
   }
+  if (redirectUri === vaultCallbackUrl()) return redirectUri;
+  if (app.vaultLogin && webPageCanReceive(parsed)) {
+    throw new Error('This app signs in through the Cavos vault. Upgrade @cavos/kit.');
+  }
+  const allowlist = app.callbackUrls;
   // Only enforce when the app has actually registered callbacks.
   if ((requireRegistered && allowlist.length === 0) || (allowlist.length > 0 && !allowlist.includes(redirectUri))) {
     throw new Error('redirect_uri is not registered for this app');
