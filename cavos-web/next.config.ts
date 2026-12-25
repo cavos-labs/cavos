@@ -111,6 +111,13 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // The vault's origin serves this API to its own pages. No answer may run
+        // as a page there, where the users' keys are.
+        source: "/api/:path*",
+        has: [{ type: "host", value: "vault\\..*" }],
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'; sandbox" }],
+      },
+      {
         source: "/dashboard/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
       },

@@ -1,3 +1,4 @@
+import { parseCallbackUrls } from '@/lib/oauth/redirects'
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
@@ -86,6 +87,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Organization ID is required' }, { status: 400 })
     }
 
+    let callbackUrls: string[] | null
+    try {
+      callbackUrls = parseCallbackUrls(callback_urls)
+    } catch (err) {
+      return NextResponse.json({ error: (err as Error).message }, { status: 400 })
+    }
+
     // Verify user owns the organization
     const { data: organization, error: orgError } = await supabase
       .from('organizations')
@@ -109,7 +117,7 @@ export async function POST(request: Request) {
         auth0_domain: auth0_domain || null,
         auth0_client_id: auth0_client_id || null,
         auth0_client_secret_encrypted: auth0_client_secret || null, // Should be encrypted
-        callback_urls: callback_urls || null,
+        callback_urls: callbackUrls,
         allowed_logout_urls: allowed_logout_urls || null,
         allowed_web_origins: allowed_web_origins || null,
         logo_url: logo_url || null,
