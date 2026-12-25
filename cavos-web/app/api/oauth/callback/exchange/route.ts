@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
 
     const resolved = await resolveAppIdentifier(appIdentifier);
     if (!resolved) return NextResponse.json({ error: 'invalid_request' }, { status: 400, headers });
-    checkRedirectAllowlist(resolved.callbackUrls, redirectUri, true);
+    checkRedirectAllowlist(resolved, redirectUri, true);
 
     const target = new URL(redirectUri);
     if ((target.protocol === 'http:' || target.protocol === 'https:') && origin !== target.origin) {

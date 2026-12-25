@@ -143,6 +143,19 @@ export async function POST(request: Request) {
     )
   }
 
+  // With a client of its own, the app's page can obtain a token without the
+  // vault, which is what `vault_login` exists to prevent.
+  const audiences = providerAudiences(environmentPolicy.social_recovery_audiences)
+  if (resolvedApp.vaultLogin && audiences[provider]) {
+    return NextResponse.json(
+      {
+        error: 'own_client_not_allowed',
+        detail: `This app signs in through the Cavos vault, so recovery cannot use its own ${provider} client. Remove it in the Cavos dashboard.`,
+      },
+      { status: 403 },
+    )
+  }
+
   // Deliberately NOT authenticated with the user's id_token. That token proves
   // identity to the ENCLAVE, which binds iss/aud/sub into the identity
   // commitment; the control plane is untrusted by design and only ever sees a
@@ -198,7 +211,7 @@ export async function POST(request: Request) {
   const policy = {
     app_id: appId,
     environment_id: environment.id,
-    ...providerPolicy(provider, providerAudiences(environmentPolicy.social_recovery_audiences)),
+    ...providerPolicy(provider, audiences),
   }
 
   const enrollment = await loadEnrollment(admin, wallet.id)

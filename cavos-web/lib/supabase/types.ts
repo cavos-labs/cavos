@@ -195,6 +195,7 @@ export interface Database {
           callback_urls: string[] | null
           allowed_logout_urls: string[] | null
           allowed_web_origins: string[] | null
+          vault_login: boolean
           vault_policy: Json | null
           vault_privacy: Json | null
           logo_url: string | null
@@ -214,6 +215,7 @@ export interface Database {
           callback_urls?: string[] | null
           allowed_logout_urls?: string[] | null
           allowed_web_origins?: string[] | null
+          vault_login?: boolean
           vault_policy?: Json | null
           vault_privacy?: Json | null
           logo_url?: string | null
@@ -233,6 +235,7 @@ export interface Database {
           callback_urls?: string[] | null
           allowed_logout_urls?: string[] | null
           allowed_web_origins?: string[] | null
+          vault_login?: boolean
           vault_policy?: Json | null
           vault_privacy?: Json | null
           logo_url?: string | null

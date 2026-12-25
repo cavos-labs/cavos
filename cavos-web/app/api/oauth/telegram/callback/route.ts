@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateAppRedirect } from '@/lib/oauth/redirects';
 import { issueOAuthCallbackCode } from '@/lib/oauth/callback-codes';
+import { loginResultUrl, vaultCallbackUrl, vaultErrorRedirect } from '@/lib/oauth/vaultLogin';
 import { signOAuthState } from '@/lib/oauth/state';
 import { openTelegramState, registeredRedirect, type TelegramState } from '@/lib/oauth/telegramState';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -21,6 +22,15 @@ import { createAdminClient } from '@/lib/supabase/admin';
  * always exactly one.
  */
 
+/** The vault's address if that is what the state names; an app's redirect is not needed here. */
+function redirectOfTelegramState(state: string | null): string | null {
+  try {
+    return state ? registeredRedirect([vaultCallbackUrl()], openTelegramState(state).redirectDigest) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(request: NextRequest) {
   try {
     const code = request.nextUrl.searchParams.get('code');
@@ -30,6 +40,8 @@ export async function GET(request: NextRequest) {
     if (error) {
       const errorDescription = request.nextUrl.searchParams.get('error_description');
       console.error('[OAUTH-TELEGRAM-CALLBACK] OAuth error:', error, errorDescription);
+      const toVault = vaultErrorRedirect(redirectOfTelegramState(stateParam));
+      if (toVault) return toVault;
       return NextResponse.json(
         { error: `OAuth error: ${error}`, details: errorDescription },
         { status: 400 }
@@ -58,13 +70,12 @@ export async function GET(request: NextRequest) {
       .eq('id', appId)
       .single();
     if (appError || !app?.is_active) throw new Error('Invalid app_id');
-    const finalRedirectUri = registeredRedirect(app.callback_urls ?? [], state.redirectDigest);
+    const finalRedirectUri = registeredRedirect([...(app.callback_urls ?? []), vaultCallbackUrl()], state.redirectDigest);
     if (!finalRedirectUri) {
       return NextResponse.json({ error: 'redirect_uri is not registered for this app' }, { status: 400 });
     }
     await validateAppRedirect(appId, finalRedirectUri, true);
 
-    const redirectUrl = new URL(finalRedirectUri);
     const callbackCode = await issueOAuthCallbackCode({
       appId,
       redirectUri: finalRedirectUri,
@@ -76,9 +87,9 @@ export async function GET(request: NextRequest) {
         }),
       },
     });
-    redirectUrl.searchParams.set('cavos_auth_code', callbackCode);
+    const resultUrl = loginResultUrl({ redirectUri: finalRedirectUri, appId, code: callbackCode });
 
-    const response = NextResponse.redirect(redirectUrl.toString());
+    const response = NextResponse.redirect(resultUrl);
     response.headers.set('Cache-Control', 'no-store');
     response.headers.set('Referrer-Policy', 'no-referrer');
     return response;

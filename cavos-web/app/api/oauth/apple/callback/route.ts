@@ -3,6 +3,7 @@ import { createHash } from 'crypto';
 import * as jose from 'jose';
 import { validateAppRedirect } from '@/lib/oauth/redirects';
 import { issueOAuthCallbackCode } from '@/lib/oauth/callback-codes';
+import { loginResultUrl, redirectOfState, vaultErrorRedirect } from '@/lib/oauth/vaultLogin';
 import { verifyOAuthState } from '@/lib/oauth/state';
 
 /**
@@ -97,6 +98,8 @@ export async function POST(request: NextRequest) {
     // Handle OAuth errors
     if (error) {
       console.error('[OAUTH-APPLE-CALLBACK] OAuth error:', error);
+      const toVault = vaultErrorRedirect(redirectOfState(stateParam));
+      if (toVault) return toVault;
       return NextResponse.json(
         { error: `OAuth error: ${error}` },
         { status: 400 }
@@ -260,13 +263,12 @@ export async function POST(request: NextRequest) {
     // Using NextResponse.redirect() would preserve the POST method to the client app,
     // causing Next.js to preserve the POST method at the client app.
     // JavaScript redirect converts POST -> GET automatically.
-    const redirectUrl = new URL(finalRedirectUri);
     const callbackCode = await issueOAuthCallbackCode({
       appId,
       redirectUri: finalRedirectUri,
       payload: { jwt: finalIdToken },
     });
-    redirectUrl.searchParams.set('cavos_auth_code', callbackCode);
+    const resultUrl = loginResultUrl({ redirectUri: finalRedirectUri, appId, code: callbackCode });
 
     console.log('[OAUTH-APPLE-CALLBACK] Success for user:', payload.sub);
 
@@ -281,7 +283,7 @@ export async function POST(request: NextRequest) {
 <body>
   <p>Authentication successful. Redirecting...</p>
   <script>
-    window.location.replace(${JSON.stringify(redirectUrl.toString())});
+    window.location.replace(${JSON.stringify(resultUrl)});
   </script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateAppRedirect } from '@/lib/oauth/redirects';
 import { issueOAuthCallbackCode } from '@/lib/oauth/callback-codes';
+import { loginResultUrl, redirectOfState, vaultErrorRedirect } from '@/lib/oauth/vaultLogin';
 import { verifyOAuthState } from '@/lib/oauth/state';
 
 /**
@@ -47,6 +48,8 @@ export async function GET(request: NextRequest) {
     if (error) {
       const errorDescription = request.nextUrl.searchParams.get('error_description');
       console.error('[OAUTH-GOOGLE-CALLBACK] OAuth error:', error, errorDescription);
+      const toVault = vaultErrorRedirect(redirectOfState(stateParam));
+      if (toVault) return toVault;
       return NextResponse.json(
         { error: `OAuth error: ${error}`, details: errorDescription },
         { status: 400 }
@@ -171,17 +174,16 @@ export async function GET(request: NextRequest) {
 
     // Store the JWT encrypted for two minutes and redirect with only a random,
     // one-time authorization code. Provider refresh/access tokens are discarded.
-    const redirectUrl = new URL(finalRedirectUri);
     const callbackCode = await issueOAuthCallbackCode({
       appId,
       redirectUri: finalRedirectUri,
       payload: { jwt: tokens.id_token },
     });
-    redirectUrl.searchParams.set('cavos_auth_code', callbackCode);
+    const resultUrl = loginResultUrl({ redirectUri: finalRedirectUri, appId, code: callbackCode });
 
     console.log('[OAUTH-GOOGLE-CALLBACK] Success for user:', payload.sub);
 
-    const response = NextResponse.redirect(redirectUrl.toString());
+    const response = NextResponse.redirect(resultUrl);
     response.headers.set('Cache-Control', 'no-store');
     response.headers.set('Referrer-Policy', 'no-referrer');
     return response;
