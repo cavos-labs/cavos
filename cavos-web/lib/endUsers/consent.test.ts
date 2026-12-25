@@ -1,9 +1,12 @@
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { ed25519 } from '@noble/curves/ed25519';
+import { secp256k1 } from '@noble/curves/secp256k1';
+import { keccak_256 } from '@noble/hashes/sha3';
 import { PublicKey } from '@solana/web3.js';
 import { StrKey } from '@stellar/stellar-sdk';
 import { ec, hash } from 'starknet';
+import { checksumAddress } from '@/lib/evm/address';
 import { starknetAddressFromPublicKey } from '@cavos/kit';
 import {
     chainOfNetwork,
@@ -67,6 +70,7 @@ describe('consent challenge', () => {
     it('maps networks to chains', () => {
         assert.equal(chainOfNetwork('solana-devnet'), 'solana');
         assert.equal(chainOfNetwork('stellar-testnet'), 'stellar');
+        assert.equal(chainOfNetwork('evm-mainnet'), 'evm');
         assert.equal(chainOfNetwork('sepolia'), 'starknet');
     });
 });
@@ -120,5 +124,38 @@ describe('consent proof', () => {
     it('returns false for malformed input', () => {
         assert.equal(verifyConsentProof(null, challenge, []), false);
         assert.equal(verifyConsentProof({ chain: 'solana', public_key: 'zz', signature: [] }, challenge, []), false);
+    });
+});
+
+describe('EVM consent proof', () => {
+    // Made by @cavos/kit's signConsent for the challenge 'v1.kit.sig'.
+    const kit = { address: '0x4abE0e76D4F1602a77b13CF63C5A9b9ffD12406E', proof: {"chain":"evm","public_key":"04b070329265ff560a21d35a86bec8b678dd73af87cc92daca1190d061c55bdf5063e8ae3226168f5d95160f0cfedb1144c04f6ca52ffacf7e08fbfbfdcf679eb0","signature":["07dfec2a25b01c4acf73ba11a3a2aa9aca071c8342c4179027d8c2cdc946fc947f7bcabeef9f0b171ea969a17e198dfb12a555767ca1b4378410e81fd04a6370"]} };
+
+    it('accepts what the kit signs, for a wallet the user has', () => {
+        assert.equal(verifyConsentProof(kit.proof, 'v1.kit.sig', [{ network: 'evm-testnet', address: kit.address }]), true);
+    });
+
+    it('refuses another challenge, address, chain or key', () => {
+        const wallets = [{ network: 'evm-mainnet', address: kit.address }];
+        assert.equal(verifyConsentProof(kit.proof, 'v1.other.sig', wallets), false);
+        assert.equal(verifyConsentProof(kit.proof, 'v1.kit.sig', [{ network: 'evm-mainnet', address: `0x${'11'.repeat(20)}` }]), false);
+        assert.equal(verifyConsentProof(kit.proof, 'v1.kit.sig', [{ network: 'sepolia', address: kit.address }]), false);
+        const other = Buffer.from(secp256k1.getPublicKey(secp256k1.utils.randomPrivateKey(), false)).toString('hex');
+        assert.equal(verifyConsentProof({ ...kit.proof, public_key: other }, 'v1.kit.sig', wallets), false);
+    });
+
+    it('refuses the same text signed as a page can have it signed', () => {
+        const key = secp256k1.utils.randomPrivateKey();
+        const pub = secp256k1.getPublicKey(key, false);
+        const address = checksumAddress(`0x${Buffer.from(keccak_256(pub.subarray(1)).subarray(12)).toString('hex')}`)!;
+        const text = consentMessage('v1.kit.sig');
+        const sign = (message: string) => ({
+            chain: 'evm',
+            public_key: hex(pub),
+            signature: [secp256k1.sign(keccak_256(new TextEncoder().encode(message)), key).toCompactHex()],
+        });
+        const wallets = [{ network: 'evm-mainnet', address }];
+        assert.equal(verifyConsentProof(sign(text), 'v1.kit.sig', wallets), true);
+        assert.equal(verifyConsentProof(sign(`\x19Ethereum Signed Message:\n${text.length}${text}`), 'v1.kit.sig', wallets), false);
     });
 });

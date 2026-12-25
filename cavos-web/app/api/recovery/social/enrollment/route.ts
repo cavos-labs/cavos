@@ -19,6 +19,7 @@ import {
   providerAudiences,
   providerPolicy,
 } from '@/lib/recovery/social/config';
+import { findWallet } from '@/lib/recovery/social/wallet';
 import { identityCommitmentHex } from '@/lib/recovery/social/identityCommitment';
 import { isUserOfApp, verifyUserToken } from '@/lib/api/verifyUserToken';
 
@@ -100,13 +101,12 @@ export async function GET(request: Request) {
     return NextResponse.json({ enrolled: true, wallet_address: wallet.address });
   }
 
-  const { data: wallet } = await admin
-    .from('wallets')
-    .select('id')
-    .eq('app_id', resolved.appId)
-    .eq('environment_id', resolved.environmentId)
-    .eq('address', walletAddress)
-    .maybeSingle();
+  if (!walletAddress) return NextResponse.json({ enrolled: false });
+  const wallet = await findWallet(admin, {
+    appId: resolved.appId,
+    environmentId: resolved.environmentId,
+    address: walletAddress,
+  });
 
   // A wallet the backend has never seen cannot be enrolled. That is an answer,
   // not an error: a brand-new wallet asks this before it has registered.

@@ -20,17 +20,19 @@ import { recordCavosEvent } from '@/lib/operations/events';
 import { isUserOfApp } from '@/lib/api/verifyUserToken';
 import { verifyTokenForApp } from '@/lib/identity/external';
 import { insertWalletRow } from '@/lib/api/walletRow';
+import { EVM_NETWORKS, isCanonicalEvmAddress } from '@/lib/evm/address';
 import { StrKey } from '@stellar/stellar-sdk';
 import { PublicKey } from '@solana/web3.js';
 
 /**
- * Native Ed25519 wallets (classic Stellar G, on-curve Solana) are
+ * Native wallets (classic Stellar G, on-curve Solana, EVM accounts) are
  * self-custodial. They omit `encrypted_pk_blob`: the spend key is derived on
  * the device. Off-curve rows still need `devices` or a blob.
  */
-function isNativeEd25519Account(network: unknown, address: unknown): boolean {
+function isNativeAccount(network: unknown, address: unknown): boolean {
     if (typeof network !== 'string' || typeof address !== 'string') return false;
     if (network.startsWith('stellar-')) return StrKey.isValidEd25519PublicKey(address);
+    if (EVM_NETWORKS.includes(network)) return isCanonicalEvmAddress(address);
     if (!network.startsWith('solana-')) return false;
     try {
         return PublicKey.isOnCurve(new PublicKey(address).toBytes());
@@ -175,10 +177,13 @@ export async function POST(request: Request) {
         // JWT/WebAuthn wallets; device-signer wallets send `devices` instead and
         // may omit the blob.
         const required: (keyof WalletSaveRequest)[] = ['app_id', 'user_social_id', 'network', 'address'];
-        // Stellar classic-G wallets are self-custodial (no server blob, no secp256r1
-        // device signer), so only those may omit `encrypted_pk_blob` without devices.
-        const nativeEd25519 = isNativeEd25519Account(network, address);
-        if (!nativeEd25519 && (!devices || !Array.isArray(devices) || devices.length === 0)) {
+        // Native wallets are self-custodial (no server blob, no secp256r1 device
+        // signer), so only those may omit `encrypted_pk_blob` without devices.
+        const native = isNativeAccount(network, address);
+        if (String(network).startsWith('evm-') && !native) {
+            return ApiResponse.badRequest('EVM wallets need a checksummed address on evm-mainnet or evm-testnet');
+        }
+        if (!native && (!devices || !Array.isArray(devices) || devices.length === 0)) {
             required.push('encrypted_pk_blob');
         }
         const validation = ApiValidator.validateRequired<WalletSaveRequest>(body, required);

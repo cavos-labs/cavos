@@ -1,11 +1,14 @@
 import { ed25519 } from '@noble/curves/ed25519';
+import { secp256k1 } from '@noble/curves/secp256k1';
+import { keccak_256 } from '@noble/hashes/sha3';
 import { PublicKey } from '@solana/web3.js';
 import { StrKey } from '@stellar/stellar-sdk';
 import { CallData, ec, hash } from 'starknet';
+import { checksumAddress } from '@/lib/evm/address';
 import { signOAuthState, verifyOAuthState } from '@/lib/oauth/state';
 
 export type ConsentAction = 'delete_account' | 'disable_recovery' | 'enable_recovery';
-export type ConsentChain = 'solana' | 'stellar' | 'starknet';
+export type ConsentChain = 'solana' | 'stellar' | 'starknet' | 'evm';
 
 /** A signature over the consent message by one of the user's wallet spend keys. */
 export interface ConsentProof {
@@ -76,6 +79,7 @@ export function consentMessage(challenge: string): string {
 export function chainOfNetwork(network: string): ConsentChain {
     if (network.startsWith('solana-')) return 'solana';
     if (network.startsWith('stellar-')) return 'stellar';
+    if (network.startsWith('evm-')) return 'evm';
     return 'starknet';
 }
 
@@ -107,6 +111,16 @@ function verifyEd25519(proof: ConsentProof, message: string, wallets: { network:
         proof.chain === 'solana' ? new PublicKey(publicKey).toBase58() : StrKey.encodeEd25519PublicKey(Buffer.from(publicKey));
     if (!ownsAddress(proof.chain, address, wallets)) return false;
     return ed25519.verify(hexToBytes(signature), new TextEncoder().encode(message), publicKey);
+}
+
+function verifyEvm(proof: ConsentProof, message: string, wallets: { network: string; address: string }[]): boolean {
+    const [signature] = proof.signature;
+    if (!isHex(proof.public_key, 130) || !proof.public_key.startsWith('04') || !isHex(signature, 128)) return false;
+    // The address is the last 20 bytes of the hash of the key without its first byte.
+    const hashed = keccak_256(hexToBytes(proof.public_key.slice(2)));
+    const address = checksumAddress(`0x${Buffer.from(hashed.subarray(12)).toString('hex')}`);
+    if (!address || !ownsAddress('evm', address, wallets)) return false;
+    return secp256k1.verify(signature, keccak_256(new TextEncoder().encode(message)), proof.public_key);
 }
 
 function verifyStark(proof: ConsentProof, message: string, wallets: { network: string; address: string }[]): boolean {
@@ -142,6 +156,7 @@ export function verifyConsentProof(
             return verifyEd25519(candidate, message, wallets);
         }
         if (candidate.chain === 'starknet') return verifyStark(candidate, message, wallets);
+        if (candidate.chain === 'evm') return verifyEvm(candidate, message, wallets);
         return false;
     } catch {
         return false;

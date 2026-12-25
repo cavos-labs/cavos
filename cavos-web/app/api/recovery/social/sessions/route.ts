@@ -1,3 +1,4 @@
+import { findWallet } from '@/lib/recovery/social/wallet'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { tokenHash } from '@/lib/recovery/social/security'
@@ -34,6 +35,8 @@ interface StartBody {
   environment_id?: string
   environment?: 'development' | 'production'
   wallet_address?: string
+  /** The registry network the wallet was opened on. Older SDKs do not send it. */
+  network?: string
   action?: SocialRecoveryAction
   /**
    * Which provider signed the credential this session is for, read by the SDK
@@ -81,6 +84,9 @@ export async function POST(request: Request) {
   }
   if (!/^[A-Za-z0-9_-]{43}$/.test(body.auth_challenge)) {
     return NextResponse.json({ error: 'invalid_auth_challenge' }, { status: 400 })
+  }
+  if (body.network !== undefined && typeof body.network !== 'string') {
+    return NextResponse.json({ error: 'invalid_network' }, { status: 400 })
   }
   if (body.login_release !== undefined && !isRelease(body.login_release)) {
     return NextResponse.json({ error: 'invalid_login_release' }, { status: 400 })
@@ -165,13 +171,12 @@ export async function POST(request: Request) {
   // Starting a session for an address that is not yours therefore gains nothing:
   // the enclave releases nothing unless the credential matches the commitment.
   // The wallet lookup below is what keeps the address to this app/environment.
-  const { data: wallet } = await admin
-    .from('wallets')
-    .select('id, address, network, user_social_id')
-    .eq('app_id', appId)
-    .eq('environment_id', environment.id)
-    .eq('address', body.wallet_address)
-    .maybeSingle()
+  const wallet = await findWallet(admin, {
+    appId,
+    environmentId: environment.id,
+    address: body.wallet_address,
+    ...(body.network === undefined ? {} : { network: body.network }),
+  })
   if (!wallet) return NextResponse.json({ error: 'wallet_not_found' }, { status: 404 })
 
   const { data: optOut } = await admin

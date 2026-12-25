@@ -60,8 +60,6 @@ export async function POST(request: Request) {
 
   const app = await resolveAppIdentifier(body.app_id)
   if (!app) return refusal('app_not_found', 404)
-  // A code can be typed into any page, so it cannot be delivered to the vault alone.
-  if (app.vaultLogin) return refusal('vault_login_required', 403)
 
   const enclaveUrl = signInUrl(readEnclaveReleases(), body.enclave_release)
   if (!enclaveUrl) return refusal('enclave_release_unavailable', 400)

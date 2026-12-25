@@ -2,7 +2,7 @@
 // here, so an app's own code cannot loosen it.
 
 export type OverLimit = 'ask' | 'block' | 'sign'
-export type VaultChain = 'solana' | 'stellar' | 'starknet'
+export type VaultChain = 'solana' | 'stellar' | 'starknet' | 'evm'
 
 export interface VaultLimit {
   chain: VaultChain
@@ -28,6 +28,13 @@ export const DEFAULT_VAULT_POLICY: VaultPolicy = {
     { chain: 'starknet', asset: 'ETH', perTx: '0.01', perDay: '0.05' },
     { chain: 'starknet', asset: 'STRK', perTx: '20', perDay: '100' },
     { chain: 'starknet', asset: 'USDC', perTx: '25', perDay: '100' },
+    // A user pays EVM fees in the network's own asset, so a network whose asset
+    // has no limit asks every time.
+    { chain: 'evm', asset: 'ETH', perTx: '0.01', perDay: '0.05' },
+    { chain: 'evm', asset: 'USDC', perTx: '25', perDay: '100' },
+    { chain: 'evm', asset: 'BNB', perTx: '0.03', perDay: '0.15' },
+    { chain: 'evm', asset: 'POL', perTx: '50', perDay: '200' },
+    { chain: 'evm', asset: 'AVAX', perTx: '1', perDay: '5' },
   ],
 }
 
@@ -38,9 +45,18 @@ const STELLAR_ASSET = /^[A-Za-z0-9]{1,12}:G[A-Z2-7]{55}$/
 // The vault knows these tokens' contracts and decimals on Starknet.
 export const STARKNET_ASSETS = ['ETH', 'STRK', 'USDC']
 
+/** USDC, and the assets fees are paid in, by symbol as in the kit's network list. One limit covers every EVM network. */
+export const EVM_ASSETS = [
+  'USDC', 'ETH', 'POL', 'BNB', 'XDAI', 'S', 'MON', 'KAIA', 'CELO', 'BERA', 'HYPE', 'XPL', 'RON', 'FLOW', 'APE', 'USDT0',
+  'FUSE', 'AVAX', 'FRAX', 'PLUME', 'MNT', 'SEI', 'CRO', 'IP', 'XTZ', 'INJ',
+  // Testnets that name theirs differently.
+  'tBNB', 'xDAI', 'S-CELO', 'SPARK', 'tCRO',
+]
+
 export function isValidAsset(chain: VaultChain, asset: string): boolean {
   if (chain === 'solana') return asset === 'SOL' || SOLANA_MINT.test(asset)
   if (chain === 'starknet') return STARKNET_ASSETS.includes(asset)
+  if (chain === 'evm') return EVM_ASSETS.includes(asset)
   return asset === 'XLM' || STELLAR_ASSET.test(asset)
 }
 
@@ -48,6 +64,7 @@ export const ASSET_HINT: Record<VaultChain, string> = {
   solana: 'SOL or a mint address',
   stellar: 'XLM or a CODE:ISSUER asset',
   starknet: 'ETH, STRK or USDC',
+  evm: 'USDC or a network’s own asset, like ETH, POL or BNB',
 }
 
 /** Throws a message fit to show the developer. */
@@ -64,8 +81,8 @@ export function parseVaultPolicy(input: unknown): VaultPolicy {
   const parsed = limits.map((raw, index): VaultLimit => {
     const { chain, asset, perTx, perDay } = (raw ?? {}) as Record<string, unknown>
     const where = `Limit ${index + 1}`
-    if (chain !== 'solana' && chain !== 'stellar' && chain !== 'starknet') {
-      throw new Error(`${where}: chain must be solana, stellar or starknet`)
+    if (chain !== 'solana' && chain !== 'stellar' && chain !== 'starknet' && chain !== 'evm') {
+      throw new Error(`${where}: chain must be solana, stellar, starknet or evm`)
     }
     if (typeof asset !== 'string' || !isValidAsset(chain, asset.trim())) {
       throw new Error(`${where}: "${String(asset)}" is not ${ASSET_HINT[chain]}`)
@@ -73,10 +90,11 @@ export function parseVaultPolicy(input: unknown): VaultPolicy {
     if (typeof perTx !== 'string' || !AMOUNT.test(perTx)) throw new Error(`${where}: per-transaction amount is not a number`)
     if (typeof perDay !== 'string' || !AMOUNT.test(perDay)) throw new Error(`${where}: daily amount is not a number`)
     if (Number(perDay) < Number(perTx)) throw new Error(`${where}: the daily limit is below the per-transaction limit`)
-    const key = asset.trim()
-    if (seen.has(key)) throw new Error(`${where}: ${key} is listed twice`)
+    const name = asset.trim()
+    const key = `${chain}:${name}`
+    if (seen.has(key)) throw new Error(`${where}: ${name} is listed twice`)
     seen.add(key)
-    return { chain, asset: key, perTx, perDay }
+    return { chain, asset: name, perTx, perDay }
   })
   return { overLimit, limits: parsed }
 }

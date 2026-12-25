@@ -1,4 +1,4 @@
-export type ChainId = 'starknet' | 'solana' | 'stellar'
+export type ChainId = 'starknet' | 'solana' | 'stellar' | 'evm'
 
 /**
  * `null` means the value could not be read, not that it is zero. Rendering a
@@ -58,15 +58,17 @@ export const CHAIN_LABELS: Record<ChainId, string> = {
     starknet: 'Starknet',
     solana: 'Solana',
     stellar: 'Stellar',
+    evm: 'EVM',
 }
 
 export const CHAIN_COLORS: Record<ChainId, string> = {
     starknet: '#402AFF',
     solana: '#0F9B8E',
     stellar: '#E0761A',
+    evm: '#B0338A',
 }
 
-export const CHAIN_ORDER: ChainId[] = ['starknet', 'solana', 'stellar']
+export const CHAIN_ORDER: ChainId[] = ['starknet', 'solana', 'stellar', 'evm']
 
 export const NET_ORDER: NetKind[] = ['mainnet', 'testnet']
 
@@ -89,12 +91,14 @@ export const MAINNET_NETWORKS: Record<ChainId, string[]> = {
     starknet: ['mainnet'],
     solana: ['solana-mainnet'],
     stellar: ['stellar-mainnet'],
+    evm: ['evm-mainnet'],
 }
 
 export const TESTNET_NETWORKS: Record<ChainId, string[]> = {
     starknet: ['sepolia', 'goerli'],
     solana: ['solana-devnet', 'solana-testnet'],
     stellar: ['stellar-testnet'],
+    evm: ['evm-testnet'],
 }
 
 /**
@@ -106,6 +110,7 @@ export function chainOfNetwork(network: string | null): ChainId | null {
     if (!network) return null
     if (network.startsWith('solana-')) return 'solana'
     if (network.startsWith('stellar-')) return 'stellar'
+    if (network.startsWith('evm-')) return 'evm'
     if (network === 'mainnet' || network === 'sepolia' || network === 'goerli') return 'starknet'
     return null
 }
