@@ -106,13 +106,13 @@ Defaults, used until you save a policy:
 | Chain | Counted against the limits | Passes without counting |
 |---|---|---|
 | **Solana** | `SystemProgram.transfer` from the account (SOL), `TransferChecked` with the account as authority (by mint), the fee including priority fee when the account pays it, token-account rent | Compute budget, memo |
-| **Stellar** | `payment` (XLM or `CODE:ISSUER`), `createAccount` starting balance | `changeTrust`, `manageData`, `endSponsoringFutureReserves` |
-| **Starknet** | `transfer` on ETH, STRK and USDC | none |
+| **Stellar** | `payment` (XLM or `CODE:ISSUER`), `createAccount` starting balance, a fee above 0.01 XLM | `changeTrust`, `endSponsoringFutureReserves`, writing the `cv:` data entries Cavos uses |
+| **Starknet** | `transfer` on ETH, STRK and USDC, and the highest fee when the account pays it (STRK) | none |
 | **EVM** | Native transfers, `transfer` on Circle's USDC, and the highest fee the transaction can cost | none |
 
 Everything else is **over the limit**, whatever its value: contract and program
 calls, token approvals, signer or threshold changes (`setOptions`), account upgrades,
-`accountMerge`, `bumpSequence`, and the account appearing in a role the vault does not
+`accountMerge`, `bumpSequence`, a Stellar sign-in to another service, and the account appearing in a role the vault does not
 recognise. On Stellar and Solana, operations and instructions that do not use
 the account's signature are ignored.
 

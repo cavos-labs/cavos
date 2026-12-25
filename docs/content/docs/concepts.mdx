@@ -138,6 +138,10 @@ Each chain has its own address (derived from the same identity), its own
 deployment status, and whether this device holds that chain's key. They are
 independent accounts sharing one login.
 
+A chain that could not be opened is left out of `session.chains`, and
+`session.wallet(chain)` throws the reason. `connect` fails only when the default
+chain does.
+
 ## Device-native authority
 
 "Device-native" describes where sensitive authority is created or unlocked, not

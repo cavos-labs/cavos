@@ -89,7 +89,7 @@ message in your app:
 | Error | What to do |
 |---|---|
 | `EvmInsufficientFundsError` | The account cannot pay. Nothing was signed. `symbol`, `balance` and `required` say what is missing. |
-| `EvmBroadcastUnknownError` | The network did not answer, so the transaction **may have been sent**. Look up `hash` before trying again. |
+| `EvmBroadcastUnknownError` | The network's answer was unclear, so the transaction **may have been sent**. Look up `hash` before trying again. |
 
 ## Use it with wagmi, viem or ethers
 
@@ -206,7 +206,7 @@ same address on EVM networks that are not listed, but this version of the kit ca
 | Katana | `747474` | ETH |
 | Cronos | `25` | CRO |
 | BOB | `60808` | ETH |
-| Story | `1514` | IP |
+| Data Network | `1514` | DATA |
 | Shape | `360` | ETH |
 | Metal L2 | `1750` | ETH |
 | Abstract | `2741` | ETH |

@@ -71,7 +71,7 @@ interface ConnectOptions {
 type CavosWallet = CavosStarknet | CavosSolana | CavosStellar;
 
 interface CavosSession {
-  chains: Chain[];                        // configured chains
+  chains: Chain[];                        // the chains that opened
   defaultChain: Chain;                    // the default chain
   wallet(chain: Chain): CavosWallet;      // get wallet for a chain
   chainStatus(chain: Chain): ConnectStatus; // get status for a chain
