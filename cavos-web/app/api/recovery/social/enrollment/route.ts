@@ -4,7 +4,7 @@
  *
  * GET /api/recovery/social/enrollment?app_id=&provider=&subject=[&environment=]
  *   Authorization: Bearer <the subject's own provider token>
- *   → { enrolled: boolean, wallet_address?: string }
+ *   → { enrolled: boolean, wallet_address?: string, recovery?: 'off' }
  *
  * Address lookup is the existing SDK check. Subject lookup finds a sealed
  * MasterDEK for this Google/Apple/email identity so a second chain or a new
@@ -21,6 +21,7 @@ import {
 } from '@/lib/recovery/social/config';
 import { findWallet } from '@/lib/recovery/social/wallet';
 import { identityCommitmentHex } from '@/lib/recovery/social/identityCommitment';
+import { recoveryState } from '@/lib/endUsers/session';
 import { isUserOfApp, verifyUserToken } from '@/lib/api/verifyUserToken';
 
 export async function GET(request: Request) {
@@ -66,6 +67,10 @@ export async function GET(request: Request) {
     // person may ask.
     if (!isUserOfApp(await verifyUserToken(request), subject, resolved.appId)) {
       return NextResponse.json({ error: 'invalid_user_token' }, { status: 401 });
+    }
+    // Not the same as a new user: their key is on another device.
+    if ((await recoveryState({ appId: resolved.appId, environmentId: resolved.environmentId, sub: subject })) === 'off') {
+      return NextResponse.json({ enrolled: false, recovery: 'off' });
     }
     const { data: environmentPolicy } = await admin
       .from('app_environments')

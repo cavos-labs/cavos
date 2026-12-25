@@ -55,6 +55,8 @@ describe('isPublicHttpsUrl', () => {
             'https://localhost/jwks',
             'https://intranet/jwks',
             'https://db.internal/jwks',
+            'https://db.internal./jwks',
+            'https://localhost./jwks',
             'https://printer.local/jwks',
             'https://user:pass@auth.app.test/jwks',
             'file:///etc/passwd',
