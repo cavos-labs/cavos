@@ -4,7 +4,7 @@ Public Fumadocs site for `@cavos/kit`, published at
 [docs.cavos.xyz](https://docs.cavos.xyz).
 
 The documentation presents Cavos as an every-chain wallet layer while keeping
-availability precise: Starknet, Solana, and Stellar are implemented today.
+availability precise: Starknet, Solana, Stellar, and EVM networks are implemented today.
 Every new adapter gets its own chain guide, API details, limitations, and
 security notes before it is listed as available.
 

@@ -138,14 +138,18 @@ Each chain has its own address (derived from the same identity), its own
 deployment status, and whether this device holds that chain's key. They are
 independent accounts sharing one login.
 
+A chain that could not be opened is left out of `session.chains`, and
+`session.wallet(chain)` throws the reason. `connect` fails only when the default
+chain does.
+
 ## Device-native authority
 
 "Device-native" describes where sensitive authority is created or unlocked, not
 one universal curve:
 
-- Starknet, Solana, and Stellar derive their account keys from a MasterDEK
+- Every chain derives its account key from a MasterDEK
   (enclave wrap or a passkey's encrypted copy): a stark key on Starknet,
-  Ed25519 on Solana and Stellar.
+  Ed25519 on Solana and Stellar, secp256k1 on EVM.
 - WebCrypto cannot hold a stark key, so outside the Cavos vault the Starknet
   key is re-derived into memory for the session; the DEK at rest stays
   protected by the device's non-extractable key.

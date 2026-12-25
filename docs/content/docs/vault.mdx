@@ -3,7 +3,7 @@ title: The Cavos vault
 description: "On the web, signing keys live in an iframe on a Cavos origin. The vault signs within the limits you set in the dashboard and asks the user for the rest."
 ---
 
-In the browser, every signing key (Solana, Stellar and Starknet) for the
+In the browser, every signing key (Solana, Stellar, Starknet and EVM) for the
 [embedded wallet](https://cavos.xyz/embedded-wallet)
 ([embedded wallets](https://cavos.xyz/embedded-wallet),
 [embedded wallet SDK](https://cavos.xyz/embedded-wallet)) lives in the
@@ -27,7 +27,7 @@ the platform's secure storage as before.
    vault's own origin. Your page receives public keys and addresses only.
 4. To sign, the wallet hands the vault the whole payload: a Solana message, a
    Stellar transaction or Soroban auth entry, a Starknet outside execution or
-   invoke. The vault never signs a bare hash. It reads the payload, computes the
+   invoke, an EVM transaction, typed data or message. The vault never signs a bare hash. It reads the payload, computes the
    hash itself, and checks it against your policy.
 5. Within the limits it signs silently. Otherwise it applies your app's rule:
    ask the user, block, or sign anyway.
@@ -95,20 +95,30 @@ Defaults, used until you save a policy:
 | Starknet | ETH | 0.01 | 0.05 |
 | Starknet | STRK | 20 | 100 |
 | Starknet | USDC | 25 | 100 |
+| EVM, all networks together | ETH | 0.01 | 0.05 |
+| EVM, all networks together | USDC | 25 | 100 |
+| EVM, all networks together | BNB | 0.03 | 0.15 |
+| EVM, all networks together | POL | 50 | 200 |
+| EVM, all networks together | AVAX | 1 | 5 |
 
 ### What counts as a spend
 
 | Chain | Counted against the limits | Passes without counting |
 |---|---|---|
 | **Solana** | `SystemProgram.transfer` from the account (SOL), `TransferChecked` with the account as authority (by mint), the fee including priority fee when the account pays it, token-account rent | Compute budget, memo |
-| **Stellar** | `payment` (XLM or `CODE:ISSUER`), `createAccount` starting balance | `changeTrust`, `manageData`, `endSponsoringFutureReserves` |
-| **Starknet** | `transfer` on ETH, STRK and USDC | none |
+| **Stellar** | `payment` (XLM or `CODE:ISSUER`), `createAccount` starting balance, a fee above 0.01 XLM | `changeTrust`, `endSponsoringFutureReserves`, writing the `cv:` data entries Cavos uses |
+| **Starknet** | `transfer` on ETH, STRK and USDC, and the highest fee when the account pays it (STRK) | none |
+| **EVM** | Native transfers, `transfer` on Circle's USDC, and the highest fee the transaction can cost | none |
 
 Everything else is **over the limit**, whatever its value: contract and program
 calls, token approvals, signer or threshold changes (`setOptions`), account upgrades,
-`accountMerge`, `bumpSequence`, and the account appearing in a role the vault does not
+`accountMerge`, `bumpSequence`, a Stellar sign-in to another service, and the account appearing in a role the vault does not
 recognise. On Stellar and Solana, operations and instructions that do not use
 the account's signature are ignored.
+
+On EVM, a fee is paid in the network's own asset, so on a network whose asset has
+no limit (such as MNT on Mantle) every transaction is over the limit. Add that
+asset under **Approvals** to change it. Messages and typed data are always over the limit.
 
 Starknet fee estimates are signed silently: they use a query version the
 network refuses to execute.
@@ -118,7 +128,8 @@ network refuses to execute.
 When the rule is **Ask the user**, the vault shows its own modal over your page:
 the amount, the destination, your app's host, and the network the transaction
 is really for, read from what is being signed rather than from your app's
-config. **Approve** fills in over a short pause before it can be pressed, and
+config. On EVM it also shows the highest network fee, or the full text of a
+message. **Approve** fills in over a short pause before it can be pressed, and
 only while the modal is visibly on screen, so a click aimed at something else
 cannot land on it. **Reject** or `Escape` declines.
 
@@ -134,6 +145,7 @@ The call rejects with a message you can match:
 |---|---|
 | `kit/vault: the user rejected this transaction` | The user pressed Reject or closed the modal. |
 | `kit/vault: this app's policy does not allow this transaction` | The rule is **Block it**. |
+| `kit/vault: this page asked to sign in to <site>, which is another site` | A "Sign-In with Ethereum" message names another site. Refused whatever the rule. |
 | `kit/vault: unknown Stellar network` / `unknown Starknet network` | The payload names a network the vault does not know. |
 
 ## Passkeys
@@ -141,7 +153,7 @@ The call rejects with a message you can match:
 Passkey ceremonies run inside the vault, so the passkey belongs to
 `vault.cavos.xyz`, not to your domain. The vault shows **"Add a passkey"** when
 the user adds one and **"Verify it's you"** when a new device needs it. On
-Starknet, Solana and Stellar it stores the passkey's encrypted copy of the wallet key and
+every chain it stores the passkey's encrypted copy of the wallet key and
 opens it on a new device; see [Passkeys](/docs/passkeys). Browsers that refuse
 passkeys in a cross-site frame fall back to a top-level Cavos window.
 

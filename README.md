@@ -51,7 +51,7 @@ cd docs && npm install && npm run dev
 
 ## On which chains are available
 
-Starknet, Solana and Stellar are implemented today. A chain is added through its
+Starknet, Solana, Stellar and EVM networks are implemented today. A chain is added through its
 own adapter and is not described as available until implementation, security
 review and end-to-end validation are all done — the claim is about what ships,
 not what is planned.

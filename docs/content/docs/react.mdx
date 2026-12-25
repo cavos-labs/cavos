@@ -173,7 +173,7 @@ is active. The session keeps all chains connected.
 
 | Method | Description |
 |--------|-------------|
-| `login(provider)` | OAuth social login (`"google" \| "apple" \| "github" \| "telegram"`): opens the hosted flow. GitHub is optional (`providers` must include `'github'`), not recommended over Google, Apple, or email, and not available in React Native. Telegram is optional (`providers` must include `'telegram'`, kit 0.5.2), web only, and not available in React Native. |
+| `login(provider)` | OAuth social login (`"google" \| "apple" \| "github" \| "telegram"`): opens the [Cavos window](/docs/auth#sign-in-through-the-cavos-window) when the vault is on, so call it straight from a click. GitHub is optional (`providers` must include `'github'`), not recommended over Google, Apple, or email, and not available in React Native. Telegram is optional (`providers` must include `'telegram'`, kit 0.5.2), web only, and not available in React Native. |
 | `sendOtp(email)` | Email a 9-character sign-in code. |
 | `verifyOtp(email, code)` | Verify the emailed code and connect the wallet (nothing deploys until the first `execute`). |
 | `handleCallback(callback, redirectUri?)` | Resolve identity from an OAuth callback (`?cavos_auth_code=…`) and connect. Pass the callback URL as `redirectUri` if it differs from the current one. |

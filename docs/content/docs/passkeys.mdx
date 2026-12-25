@@ -1,6 +1,6 @@
 ---
 title: Passkeys
-description: "Add a passkey after sign-up so a new device can open the wallet. It holds an encrypted copy of the wallet key on Starknet, Solana, and Stellar."
+description: "Add a passkey after sign-up so a new device can open the wallet. It holds an encrypted copy of the wallet key on every chain."
 ---
 
 Signing up with Google / Apple / GitHub / Telegram / email **never** asks for a passkey. The
@@ -10,13 +10,13 @@ Signing up with Google / Apple / GitHub / Telegram / email **never** asks for a 
 app decides when to add it (`enrollPasskeyDefault`), and from then on a new
 device asks for it when it needs the wallet's key.
 
-On **Starknet, Solana, and Stellar** the passkey holds an **encrypted
+On **every chain** the passkey holds an **encrypted
 copy of the wallet's key** (the MasterDEK). Cavos stores the ciphertext; only
 the passkey can open it. It **can spend**: anyone with a synced passkey that was
 added can open the wallet. This is not 2FA.
 
 `deviceApproval: "passkey"` is **one chain**. Use `deviceApproval: "enclave"`
-when Starknet, Solana, and Stellar share a login.
+when several chains share a login.
 
 <Callout type="info">
 **Default:** `secureStep` is `'off'`. The built-in modal will not show "Secure
@@ -111,7 +111,7 @@ a passkey so you can open this wallet on any device"*, not as 2FA. Use the
 [enclave](/docs/hardware-isolated-recovery) if you want restore by signing in again
 without giving a synced credential that power.
 
-On Starknet, Solana, and Stellar there is no on-chain approver and no `enrollPasskey` on the
+On every chain there is no on-chain approver and no `enrollPasskey` on the
 wallet; use `enrollPasskeyDefault()` from the hook.
 
 ## Prerequisites

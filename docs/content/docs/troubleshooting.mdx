@@ -39,6 +39,23 @@ must match, with no trailing slash and no wildcards. Tunnel and preview domains
 each count as a separate origin, and a fresh tunnel URL means a fresh
 registration. See [Authentication](/docs/auth#google-and-apple).
 
+## Nothing happens after signing in in the Cavos window
+
+Your site probably sends `Cross-Origin-Opener-Policy: same-origin`, which cuts the
+window off from the page. Send `same-origin-allow-popups` instead. If no window
+opens at all, the browser blocked it: call `login()` straight from a click.
+
+## `This app signs in through the Cavos vault`
+
+The app has [Protected sign-in](/docs/auth#require-it) on, and something still
+uses the redirect flow: an `@cavos/kit` older than 0.8.0, a page with
+`vault: false`, or a mobile app that returns through an `https` link.
+
+## `kit/evm: not enough ETH on Base`
+
+The account cannot pay the network fee, which on [EVM](/docs/evm) comes out of the
+network's own asset. Holding USDC is not enough. Send it some of that asset first.
+
 ## `paymasterApiKey` is required for Starknet connections
 
 Starknet sponsors both the account deploy and every transaction through the

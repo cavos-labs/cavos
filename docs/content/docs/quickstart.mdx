@@ -54,7 +54,9 @@ console.log(session.status);   // Solana: "ready" | "needs-device-approval"
 
 The returned session is the default chain's wallet augmented with multi-chain
 methods. `session.wallet("solana")` returns the Solana wallet;
-`session.chainStatus("solana")` returns its status.
+`session.chainStatus("solana")` returns its status. A chain that could not be opened is left out of `session.chains`, and
+`session.wallet(chain)` throws the reason. `connect` fails only when the default
+chain does.
 
 ### Status values
 
@@ -128,7 +130,7 @@ MasterDEK with a [passkey](/docs/passkeys) the user added or with
 See [Multi-device](/docs/multi-device) for the flow.
 
 <Callout type="info">
-Starknet, Solana, and Stellar restore the same way: the MasterDEK is
+Every chain restores the same way: the MasterDEK is
 unwrapped on the new device. Use the high-level wallet methods and follow the
 selected adapter's capability notes.
 </Callout>
